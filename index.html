@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSC Syllabus Tracker — made by RAAD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #240c12;
+      --surface: #3d1721;
+      --surface-2: #4e1e2a;
+      --row-bg: #35141d;
+      --border: #692a39;
+      --border-soft: #52202c;
+      --text: #f8f1f2;
+      --muted: #ccb2b8;
+      --accent: #eb9ea2;
+      --accent-strong: #f6b5b9;
+      --done: #34d399;
+      --partial-bg: rgba(250, 204, 21, 0.14);
+      --partial-border: #eab308;
+      --partial-text: #fde047;
+      --forgot-bg: rgba(192, 132, 252, 0.15);
+      --forgot-border: #a855f7;
+      --forgot-text: #e9d5ff;
+      --skip-bg: rgba(248, 113, 113, 0.15);
+      --skip-border: #ef4444;
+      --skip-text: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .bn-font {
+      font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+    }
+
+    .bn-text,
+    .bn-text * {
+      font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+    }
+
+    .bn-text .chapter-name {
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    /* Header & Top Controls */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .header-right {
+        align-items: flex-start;
+      }
+    }
+
+    .maker-credit {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    .gemini-logo {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--accent-strong);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
+    button.danger:hover {
+      border-color: var(--skip-border);
+      color: var(--skip-text);
+    }
+
+    /* Overall Stats Strip - Enlarged & Separated */
+    .overall-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 34px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 20px;
+    }
+
+    .stat-box {
+      padding: 6px 4px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .stat-box strong {
+      font-size: 1.7rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    /* Toolbars */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-secondary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      margin-bottom: 26px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-strong);
+      color: #240c12;
+      border-color: var(--accent-strong);
+    }
+
+    .filter-select {
+      background: var(--row-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .filter-select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Subject & Paper Layout */
+    .subject-section {
+      margin-bottom: 34px;
+    }
+
+    .subject-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .subject-header h2 {
+      font-size: 1.72rem;
+      font-weight: 700;
+      color: var(--accent-strong);
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+
+    .subject-pct {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .papers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+
+    .bangla-extras-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .bangla-extras-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .papers-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .paper-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .paper-top h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .paper-stats {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--done);
+    }
+
+    .paper-substats {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--done));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Chapter Rows */
+    .chapter-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chapter-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--row-bg);
+      border: 1px solid var(--border-soft);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .chapter-item.partial:not(.done):not(.tag-skip) {
+      border-left: 3px solid var(--partial-border);
+    }
+
+    .chapter-item.forgot:not(.tag-skip) {
+      background: var(--forgot-bg);
+      border-color: var(--forgot-border);
+    }
+
+    .chapter-item.tag-skip {
+      background: var(--skip-bg);
+      border-color: var(--skip-border);
+      opacity: 0.85;
+    }
+
+    .chapter-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 210px;
+      cursor: pointer;
+    }
+
+    .chapter-item.tag-skip .chapter-left {
+      cursor: default;
+    }
+
+    .chapter-left input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 3px;
+      accent-color: var(--done);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .chapter-name {
+      font-size: 0.92rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .chapter-item.done:not(.tag-skip) .chapter-name {
+      color: var(--accent-strong);
+      font-weight: 500;
+    }
+
+    .chapter-item.tag-skip .chapter-name {
+      text-decoration: line-through;
+      color: var(--skip-text);
+    }
+
+    /* Controls */
+    .row-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .partial-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .partial-pct-box {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--partial-border);
+      border-radius: 6px;
+      padding: 1px 5px;
+    }
+
+    .partial-pct-input {
+      width: 42px;
+      background: transparent;
+      border: none;
+      color: var(--partial-text);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: right;
+      padding: 2px 1px;
+    }
+
+    .partial-pct-input:focus {
+      outline: none;
+    }
+
+    .pct-suffix {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-left: 1px;
+    }
+
+    .partial-btn,
+    .forgot-btn,
+    .tag-btn {
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .partial-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--partial-border);
+      color: var(--partial-text);
+    }
+
+    .partial-btn.active-partial {
+      background: var(--partial-bg);
+      border-color: var(--partial-border);
+      color: var(--partial-text);
+      font-weight: 700;
+    }
+
+    .forgot-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--forgot-border);
+      color: var(--forgot-text);
+    }
+
+    .forgot-btn.active-forgot {
+      background: var(--forgot-border);
+      border-color: var(--forgot-border);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .tag-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--skip-border);
+      color: var(--skip-text);
+    }
+
+    .tag-btn.active-skip {
+      background: var(--skip-border);
+      border-color: var(--skip-border);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-style: italic;
+      padding: 8px 0;
+    }
+
+    /* Ayats & Footer */
+    .ayats-section {
+      margin-top: 38px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .ayats-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ayat-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .ayat-card.ayat-right {
+      text-align: right;
+    }
+
+    .ayat-text {
+      font-family: "Scheherazade New", "Amiri", Georgia, "Times New Roman", serif;
+      font-size: 1.12rem;
+      line-height: 1.65;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+
+    .ayat-ref {
+      display: block;
+      margin-top: 6px;
+      font-family: "Amiri", Georgia, "Times New Roman", serif;
+      font-size: 0.92rem;
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>HSC Syllabus Tracker</h1>
+        <p>Track chapter completion, custom partial %, and revision needs</p>
+      </div>
+      <div class="header-right">
+        <div class="maker-credit">
+          <span>made by RAAD with</span>
+          <svg class="gemini-logo" viewBox="0 0 24 24" fill="currentColor" aria-label="Gemini">
+            <path d="M12 2C12 7.52285 16.4772 12 22 12C16.4772 12 12 16.4772 12 22C12 16.4772 7.52285 12 2 12C7.52285 12 12 7.52285 12 2Z" />
+          </svg>
+        </div>
+        <div class="actions">
+          <button id="exportBtn" title="Download backup JSON">Export Backup</button>
+          <button id="importBtn" title="Restore from backup JSON">Import Backup</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" />
+          <button id="resetBtn" class="danger" title="Clear all saved progress">Reset All</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="overall-bar" id="overallStats"></section>
+
+    <div class="toolbar">
+      <div class="tab-group" id="subjectTabs"></div>
+
+      <div class="control-group">
+        <label class="control-label" for="statusFilter">Chapter Status:</label>
+        <select class="filter-select" id="statusFilter">
+          <option value="ALL">Show: All Chapters</option>
+          <option value="DONE">Completed Only</option>
+          <option value="PARTIAL">Partially Completed</option>
+          <option value="FORGOT">Forgot (Revision)</option>
+          <option value="PENDING">Not Completed</option>
+          <option value="skip">Skipped</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar-secondary">
+      <div class="control-group">
+        <label class="control-label" for="fourthSubjectSelect">4th Subject:</label>
+        <select class="filter-select" id="fourthSubjectSelect">
+          <option value="ED">ED (No Biology Added)</option>
+          <option value="Biology">Biology (Include Biology)</option>
+        </select>
+      </div>
+    </div>
+
+    <main id="app"></main>
+
+    <section class="ayats-section" aria-label="Quran Verses">
+      <div class="ayat-card ayat-left">
+        <p class="ayat-text">Indeed, Allah would never change a people&rsquo;s state ˹of favour˺ until they change their own state ˹of faith˺</p>
+        <span class="ayat-ref">(Surah Ar-Ra&rsquo;d:11)</span>
+      </div>
+      <div class="ayat-card ayat-right">
+        <p class="ayat-text">Allah does not burden a soul beyond that it can bear</p>
+        <span class="ayat-ref">(Surah Al-Baqarah:286)</span>
+      </div>
+    </section>
+
+    <footer>
+      <span>Progress auto-saves locally in your browser</span>
+    </footer>
+  </div>
+
+  <script>
+    const BASE_SYLLABUS = [
+      {
+        subject: "বাংলা",
+        isBengali: true,
+        papers: [
+          {
+            name: "১ম পত্র — গদ্য",
+            chapters: [
+              "বাঙালার নব্য লেখকদিগের প্রতি নিবেদন",
+              "অপরিচিতা",
+              "বিলাসী",
+              "অর্ধাঙ্গী",
+              "সাহিত্যের খেলা",
+              "গন্তব্য কাবুল",
+              "যৌবনের গান",
+              "মাসি-পিসি",
+              "জীবন-বৃক্ষ",
+              "রেইনকোট",
+              "কপিল দাস মুমূর্ষুর শেষ কাজ",
+              "নেকলেস"
+            ]
+          },
+          {
+            name: "১ম পত্র — পদ্য",
+            chapters: [
+              "বিভীষণের প্রতি মেঘনাদ",
+              "সোনার তরী",
+              "বিদ্রোহী",
+              "প্রতিদান",
+              "সুচেতনা",
+              "তাহারেই পড়ে মনে",
+              "পদ্মা",
+              "ফেব্রুয়ারি ১৯৬৯",
+              "আঠারো বছর বয়স",
+              "আমি কিংবদন্তির কথা বলছি",
+              "ঋতু-বর্ণন",
+              "প্রত্যাবর্তনের লজ্জা"
+            ]
+          },
+          {
+            name: "২য় পত্র — ব্যাকরণ ও নির্মিতি",
+            chapters: [
+              "বাংলা উচ্চারণের নিয়ম",
+              "বাংলা বানানের নিয়ম ও ণত্ব-বিধান ও ষত্ব-বিধান",
+              "বাংলা ভাষার ব্যাকরণিক শব্দশ্রেণি",
+              "বাংলা শব্দগঠন: উপসর্গ, প্রত্যয় ও সমাস",
+              "বাক্যতত্ত্ব",
+              "বাংলা ভাষার অপপ্রয়োগ ও শুদ্ধ প্রয়োগ",
+              "পারিভাষিক শব্দ ও অনুবাদ",
+              "দিনলিপি, ভাষণ ও প্রতিবেদন",
+              "বৈদ্যুতিক চিঠি, ক্ষুদে বার্তা ও আবেদনপত্র",
+              "সারমর্ম, সারাংশ ও ভাবসম্প্রসারণ",
+              "সংলাপ ও ক্ষুদে গল্প",
+              "প্রবন্ধ-নিবন্ধ"
+            ]
+          }
+        ],
+        bottomPair: [
+          {
+            name: "উপন্যাস",
+            chapters: [
+              "লালসালু"
+            ]
+          },
+          {
+            name: "নাটক",
+            chapters: [
+              "সিরাজউদ্দৌলা"
+            ]
+          }
+        ]
+      },
+      {
+        subject: "Physics",
+        papers: [
+          {
+            name: "1st Paper",
+            chapters: [
+              "Physical World and Measurement",
+              "Vector",
+              "Dynamics",
+              "Newtonian Mechanics",
+              "Work, Energy and Power",
+              "Gravitation and Gravity",
+              "Structural Properties of Matter",
+              "Periodic Motion",
+              "Wave",
+              "Ideal Gas and Kinetic Theory"
+            ]
+          },
+          {
+            name: "2nd Paper",
+            chapters: [
+              "Thermodynamics",
+              "Static Electricity",
+              "Current Electricity",
+              "Magnetic Effect of Current and Magnetism",
+              "Electromagnetic Induction and Alternating Current",
+              "Geometrical Optics",
+              "Physical Optics",
+              "Introduction to Modern Physics",
+              "Atomic Model and Nuclear Physics",
+              "Semiconductor and Electronics"
+            ]
+          }
+        ]
+      },
+      {
+        subject: "Chemistry",
+        papers: [
+          {
+            name: "1st Paper",
+            chapters: [
+              "Safe Laboratory Use",
+              "Qualitative Chemistry",
+              "Periodic Properties of Elements and Chemical Bonding",
+              "Chemical Change",
+              "Working Chemistry"
+            ]
+          },
+          {
+            name: "2nd Paper",
+            chapters: [
+              "Environmental Chemistry",
+              "Organic Chemistry",
+              "Quantitative Chemistry",
+              "Electrochemistry",
+              "Economic Chemistry"
+            ]
+          }
+        ]
+      },
+      {
+        subject: "Higher Mathematics",
+        papers: [
+          {
+            name: "1st Paper",
+            chapters: [
+              "Matrices and Determinants",
+              "Vector",
+              "Straight Line",
+              "Circle",
+              "Permutations and Combinations",
+              "Trigonometric Ratios",
+              "Trigonometric Ratios of Associated Angles",
+              "Functions and Graph of Functions",
+              "Differentiation",
+              "Integration"
+            ]
+          },
+          {
+            name: "2nd Paper",
+            chapters: [
+              "Real Number and Inequalities",
+              "Linear Programming",
+              "Complex Number",
+              "Polynomials and Polynomial Equations",
+              "Binomial Expansions",
+              "Conics",
+              "Inverse Trigonometric Functions and Trigonometric Equations",
+              "Statics",
+              "Motion of Particles in a Plane",
+              "Measures of Dispersions and Probability"
+            ]
+          }
+        ]
+      },
+      {
+        subject: "ICT",
+        papers: [
+          {
+            name: "Single Paper",
+            chapters: [
+              "Information and Communication Technology: World and Bangladesh Perspective",
+              "Communication Systems and Networking",
+              "Number System and Digital Devices",
+              "Web Design and HTML",
+              "Programming Language",
+              "Database Management System"
+            ]
+          }
+        ]
+      }
+    ];
+
+    const BIOLOGY_SUBJECT = {
+      subject: "Biology",
+      papers: [
+        {
+          name: "1st Paper (Botany)",
+          chapters: [
+            "Cell and Its Structure",
+            "Cell Division",
+            "Cell Chemistry",
+            "Microorganisms",
+            "Algae and Fungi",
+            "Bryophyta and Pteridophyta",
+            "Gymnosperms and Angiosperms",
+            "Tissue and Tissue System",
+            "Plant Physiology",
+            "Plant Reproduction",
+            "Biotechnology",
+            "Environment, Distribution and Conservation of Organisms"
+          ]
+        },
+        {
+          name: "2nd Paper (Zoology)",
+          chapters: [
+            "Animal Diversity and Classification",
+            "Introduction to Animals (Hydra, Grasshopper, Rohu Fish)",
+            "Human Physiology: Digestion and Absorption",
+            "Human Physiology: Blood and Circulation",
+            "Human Physiology: Respiration and Breathing",
+            "Human Physiology: Excretion and Waste Removal",
+            "Human Physiology: Locomotion and Movement",
+            "Human Physiology: Coordination and Control",
+            "Continuity of Human Life",
+            "Defense of Human Body",
+            "Genetics and Evolution",
+            "Animal Behavior"
+          ]
+        }
+      ]
+    };
+
+    const STORAGE_KEY = "hsc_syllabus_tracker_raad_v5";
+    const PREV_STORAGE_KEY = "hsc_syllabus_tracker_raad_v4";
+
+    let state = loadState();
+    let activeSubject = "ALL";
+    let activeFilter = "ALL";
+
+    function createDefaultState() {
+      return {
+        chapters: {},
+        settings: {
+          fourthSubject: "ED" // "ED" | "Biology"
+        }
+      };
+    }
+
+    function clampPercent(val) {
+      const num = parseFloat(val);
+      if (Number.isNaN(num)) return 50;
+      return Math.min(100, Math.max(0, Math.round(num * 10) / 10));
+    }
+
+    function normalizeState(rawObj) {
+      const chapters = {};
+      Object.entries(rawObj?.chapters || {}).forEach(([k, v]) => {
+        const isSkipped = v?.tag === "skip";
+        chapters[k] = {
+          done: isSkipped ? false : Boolean(v?.done),
+          partial: isSkipped ? false : Boolean(v?.partial),
+          partialPct: typeof v?.partialPct === "number" ? clampPercent(v.partialPct) : 50,
+          forgot: isSkipped ? false : Boolean(v?.forgot),
+          tag: isSkipped ? "skip" : ""
+        };
+      });
+
+      const fourth = rawObj?.settings?.fourthSubject === "Biology" ? "Biology" : "ED";
+
+      return {
+        chapters,
+        settings: { fourthSubject: fourth }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return normalizeState(JSON.parse(raw));
+        }
+        const v4Raw = localStorage.getItem(PREV_STORAGE_KEY);
+        if (v4Raw) {
+          return normalizeState(JSON.parse(v4Raw));
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getActiveSyllabus() {
+      if (state.settings.fourthSubject === "Biology") {
+        const list = [];
+        BASE_SYLLABUS.forEach(item => {
+          list.push(item);
+          if (item.subject === "Chemistry") {
+            list.push(BIOLOGY_SUBJECT);
+          }
+        });
+        return list;
+      }
+      return BASE_SYLLABUS;
+    }
+
+    function getAllSubjectGroups(subjectObj) {
+      return [...subjectObj.papers, ...(subjectObj.bottomPair || [])];
+    }
+
+    function getChapterId(subject, paper, index) {
+      return `${subject}__${paper}__${index}`;
+    }
+
+    function getChapterData(id) {
+      if (!state.chapters[id]) {
+        state.chapters[id] = {
+          done: false,
+          partial: false,
+          partialPct: 50,
+          forgot: false,
+          tag: ""
+        };
+      }
+      return state.chapters[id];
+    }
+
+    function toggleDone(id) {
+      const item = getChapterData(id);
+      if (item.tag === "skip") return;
+      item.done = !item.done;
+      if (item.done) {
+        item.partial = false;
+      }
+      saveState();
+      render();
+    }
+
+    function togglePartial(id) {
+      const item = getChapterData(id);
+      if (item.tag === "skip") return;
+      item.partial = !item.partial;
+      if (item.partial) {
+        item.done = false;
+      }
+      saveState();
+      render();
+    }
+
+    function setChapterPartialPct(id, pctVal) {
+      const item = getChapterData(id);
+      if (item.tag === "skip") return;
+      item.partialPct = clampPercent(pctVal);
+      if (!item.done) {
+        item.partial = true;
+      }
+      saveState();
+      render();
+    }
+
+    function toggleForgot(id) {
+      const item = getChapterData(id);
+      if (item.tag === "skip") return;
+      item.forgot = !item.forgot;
+      saveState();
+      render();
+    }
+
+    function toggleSkip(id) {
+      const item = getChapterData(id);
+      if (item.tag === "skip") {
+        item.tag = "";
+      } else {
+        item.tag = "skip";
+        item.done = false;
+        item.partial = false;
+        item.forgot = false;
+      }
+      saveState();
+      render();
+    }
+
+    function computePaperStats(subject, paper) {
+      let total = paper.chapters.length;
+      let doneCount = 0;
+      let partialCount = 0;
+      let partialCreditSum = 0;
+      let forgotCount = 0;
+      let skipCount = 0;
+
+      paper.chapters.forEach((_, idx) => {
+        const id = getChapterId(subject, paper.name, idx);
+        const data = getChapterData(id);
+        if (data.tag === "skip") {
+          skipCount++;
+          return;
+        }
+        if (data.done) {
+          doneCount++;
+        } else if (data.partial) {
+          partialCount++;
+          partialCreditSum += clampPercent(data.partialPct) / 100;
+        }
+        if (data.forgot) forgotCount++;
+      });
+
+      const pct = total === 0
+        ? 0
+        : Math.min(100, Math.round(((doneCount + partialCreditSum) / total) * 100));
+
+      return { total, doneCount, partialCount, partialCreditSum, forgotCount, skipCount, pct };
+    }
+
+    function renderSubjectTabs(syllabus) {
+      const tabGroup = document.getElementById("subjectTabs");
+      const validSubjects = new Set(syllabus.map(s => s.subject));
+      if (activeSubject !== "ALL" && !validSubjects.has(activeSubject)) {
+        activeSubject = "ALL";
+      }
+
+      const tabLabels = [
+        { key: "ALL", label: "All Subjects", isBn: false },
+        ...syllabus.map(s => ({
+          key: s.subject,
+          label: s.subject === "Higher Mathematics" ? "Higher Math" : s.subject,
+          isBn: Boolean(s.isBengali)
+        }))
+      ];
+
+      tabGroup.innerHTML = tabLabels
+        .map(t => `<button type="button" class="tab-btn ${t.isBn ? "bn-font" : ""} ${activeSubject === t.key ? "active" : ""}" data-subject="${t.key}">${t.label}</button>`)
+        .join("");
+    }
+
+    function renderOverallStats(syllabus) {
+      let totalChapters = 0;
+      let totalDone = 0;
+      let totalPartial = 0;
+      let totalPartialCredit = 0;
+      let totalForgot = 0;
+
+      syllabus.forEach(sub => {
+        getAllSubjectGroups(sub).forEach(paper => {
+          const st = computePaperStats(sub.subject, paper);
+          totalChapters += st.total;
+          totalDone += st.doneCount;
+          totalPartial += st.partialCount;
+          totalPartialCredit += st.partialCreditSum;
+          totalForgot += st.forgotCount;
+        });
+      });
+
+      const overallPct = totalChapters === 0
+        ? 0
+        : Math.min(100, Math.round(((totalDone + totalPartialCredit) / totalChapters) * 100));
+
+      document.getElementById("overallStats").innerHTML = `
+        <div class="stat-box">
+          <span>Overall Progress</span>
+          <strong style="color: var(--done)">${overallPct}%</strong>
+        </div>
+        <div class="stat-box">
+          <span>Chapters Done</span>
+          <strong>${totalDone} / ${totalChapters}</strong>
+        </div>
+        <div class="stat-box">
+          <span>Partially Completed</span>
+          <strong style="color: var(--partial-text)">${totalPartial}</strong>
+        </div>
+        <div class="stat-box">
+          <span>Forgot (Revision)</span>
+          <strong style="color: var(--forgot-text)">${totalForgot}</strong>
+        </div>
+      `;
+    }
+
+    function matchesFilter(data) {
+      const isSkipped = data.tag === "skip";
+      if (activeFilter === "ALL") return true;
+      if (activeFilter === "DONE") return !isSkipped && data.done;
+      if (activeFilter === "PARTIAL") return !isSkipped && !data.done && Boolean(data.partial);
+      if (activeFilter === "FORGOT") return !isSkipped && Boolean(data.forgot);
+      if (activeFilter === "PENDING") return !isSkipped && !data.done && !data.partial && !data.forgot;
+      if (activeFilter === "skip") return isSkipped;
+      return true;
+    }
+
+    function buildPaperCard(sub, paper) {
+      const st = computePaperStats(sub.subject, paper);
+
+      const card = document.createElement("div");
+      card.className = "paper-card";
+
+      card.innerHTML = `
+        <div class="paper-top">
+          <h3>${paper.name}</h3>
+          <span class="paper-stats">${st.pct}%</span>
+        </div>
+        <div class="paper-substats">
+          ${st.doneCount} of ${st.total} completed • ${st.partialCount} partial • ${st.forgotCount} forgot • ${st.skipCount} skipped
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: ${st.pct}%"></div>
+        </div>
+        <ul class="chapter-list"></ul>
+      `;
+
+      const ul = card.querySelector(".chapter-list");
+      let visibleCount = 0;
+
+      paper.chapters.forEach((chapName, idx) => {
+        const id = getChapterId(sub.subject, paper.name, idx);
+        const data = getChapterData(id);
+
+        if (!matchesFilter(data)) return;
+        visibleCount++;
+
+        const isSkipped = data.tag === "skip";
+        const isDone = !isSkipped && data.done;
+        const isPartialActive = !isSkipped && !isDone && Boolean(data.partial);
+        const isForgotActive = !isSkipped && Boolean(data.forgot);
+
+        const li = document.createElement("li");
+        li.className = "chapter-item";
+        if (isDone) li.classList.add("done");
+        if (isPartialActive) li.classList.add("partial");
+        if (isForgotActive) li.classList.add("forgot");
+        if (isSkipped) li.classList.add("tag-skip");
+
+        const checkboxHtml = isSkipped
+          ? ""
+          : `<input type="checkbox" ${isDone ? "checked" : ""} />`;
+
+        const partialPctControl = isPartialActive
+          ? `<span class="partial-pct-box" title="Partial completion weight in % (0 to 100)">
+               <input type="number" class="partial-pct-input" min="0" max="100" step="5" value="${clampPercent(data.partialPct)}" aria-label="Partial percentage for ${chapName}" />
+               <span class="pct-suffix">%</span>
+             </span>`
+          : "";
+
+        const partialControl = (isSkipped || isDone)
+          ? ""
+          : `<div class="partial-group">
+               <button type="button" class="partial-btn ${isPartialActive ? "active-partial" : ""}" title="Mark Partially Completed">Partial</button>
+               ${partialPctControl}
+             </div>`;
+
+        const forgotControl = isSkipped
+          ? ""
+          : `<button type="button" class="forgot-btn ${isForgotActive ? "active-forgot" : ""}" title="Mark Forgot (Needs Revision)">Forgot</button>`;
+
+        li.innerHTML = `
+          <label class="chapter-left">
+            ${checkboxHtml}
+            <span class="chapter-name">${idx + 1}. ${chapName}</span>
+          </label>
+          <div class="row-controls">
+            ${partialControl}
+            ${forgotControl}
+            <button type="button" class="tag-btn ${isSkipped ? "active-skip" : ""}" title="Mark Skip">Skip</button>
+          </div>
+        `;
+
+        const checkboxEl = li.querySelector('input[type="checkbox"]');
+        if (checkboxEl) {
+          checkboxEl.addEventListener("change", () => toggleDone(id));
+        }
+        const partialBtn = li.querySelector(".partial-btn");
+        if (partialBtn) {
+          partialBtn.addEventListener("click", () => togglePartial(id));
+        }
+        const pctInput = li.querySelector(".partial-pct-input");
+        if (pctInput) {
+          pctInput.addEventListener("change", e => {
+            setChapterPartialPct(id, e.target.value);
+          });
+        }
+        const forgotBtn = li.querySelector(".forgot-btn");
+        if (forgotBtn) {
+          forgotBtn.addEventListener("click", () => toggleForgot(id));
+        }
+        li.querySelector(".tag-btn").addEventListener("click", () => toggleSkip(id));
+
+        ul.appendChild(li);
+      });
+
+      if (visibleCount === 0) {
+        ul.innerHTML = `<li class="empty-msg">No chapters match this filter.</li>`;
+      }
+
+      return card;
+    }
+
+    function syncControlsUI() {
+      document.getElementById("fourthSubjectSelect").value = state.settings.fourthSubject;
+    }
+
+    function render() {
+      const syllabus = getActiveSyllabus();
+      syncControlsUI();
+      renderSubjectTabs(syllabus);
+      renderOverallStats(syllabus);
+
+      const app = document.getElementById("app");
+      app.innerHTML = "";
+
+      syllabus.forEach(sub => {
+        if (activeSubject !== "ALL" && sub.subject !== activeSubject) return;
+
+        let subTotal = 0;
+        let subDone = 0;
+        let subPartial = 0;
+        let subPartialCredit = 0;
+
+        getAllSubjectGroups(sub).forEach(p => {
+          const st = computePaperStats(sub.subject, p);
+          subTotal += st.total;
+          subDone += st.doneCount;
+          subPartial += st.partialCount;
+          subPartialCredit += st.partialCreditSum;
+        });
+
+        const subPct = subTotal === 0
+          ? 0
+          : Math.min(100, Math.round(((subDone + subPartialCredit) / subTotal) * 100));
+
+        const section = document.createElement("section");
+        section.className = `subject-section${sub.isBengali ? " bn-text" : ""}`;
+
+        section.innerHTML = `
+          <div class="subject-header">
+            <h2>${sub.subject}</h2>
+            <span class="subject-pct">${subDone}/${subTotal} done • ${subPartial} partial (${subPct}%)</span>
+          </div>
+          <div class="papers-grid"></div>
+        `;
+
+        const grid = section.querySelector(".papers-grid");
+        sub.papers.forEach(paper => {
+          grid.appendChild(buildPaperCard(sub, paper));
+        });
+
+        if (sub.bottomPair && sub.bottomPair.length > 0) {
+          const bottomGrid = document.createElement("div");
+          bottomGrid.className = "bangla-extras-grid";
+          sub.bottomPair.forEach(extraGroup => {
+            bottomGrid.appendChild(buildPaperCard(sub, extraGroup));
+          });
+          section.appendChild(bottomGrid);
+        }
+
+        app.appendChild(section);
+      });
+    }
+
+    // Subject tab switching
+    document.getElementById("subjectTabs").addEventListener("click", e => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      activeSubject = btn.dataset.subject;
+      render();
+    });
+
+    // Chapter status filter
+    document.getElementById("statusFilter").addEventListener("change", e => {
+      activeFilter = e.target.value;
+      render();
+    });
+
+    // 4th subject selector (ED or Biology)
+    document.getElementById("fourthSubjectSelect").addEventListener("change", e => {
+      state.settings.fourthSubject = e.target.value === "Biology" ? "Biology" : "ED";
+      saveState();
+      render();
+    });
+
+    // Export JSON Backup
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hsc-syllabus-backup-raad-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Import JSON Backup
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (typeof parsed === "object" && parsed !== null) {
+            state = normalizeState(parsed);
+            saveState();
+            render();
+            alert("Backup restored successfully!");
+          }
+        } catch {
+          alert("Invalid backup file.");
+        }
+      };
+      reader.readAsText(file);
+      importFile.value = "";
+    });
+
+    // Reset all progress
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Reset all ticks and marks? This cannot be undone.")) {
+        state = createDefaultState();
+        saveState();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
