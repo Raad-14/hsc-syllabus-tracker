@@ -28,6 +28,9 @@
       --accent: #eb9ea2;
       --accent-strong: #f6b5b9;
       --done: #34d399;
+      --secondary-run: #fbbf24;
+      --secondary-run-bg: rgba(251, 191, 36, 0.15);
+      --up-next-bg: rgba(246, 181, 185, 0.16);
       --partial-bg: rgba(250, 204, 21, 0.14);
       --partial-border: #eab308;
       --partial-text: #fde047;
@@ -238,6 +241,12 @@
       border-radius: 6px;
     }
 
+    .sec-run-toggle.active-sec {
+      background: var(--secondary-run-bg);
+      border-color: var(--secondary-run);
+      color: var(--secondary-run);
+    }
+
     .subject-columns {
       display: grid;
       grid-template-columns: 1.15fr 0.95fr;
@@ -293,9 +302,19 @@
       border-top: 2px solid var(--done);
     }
 
-    .queue-item.is-next {
+    .queue-item.is-running {
       border-color: var(--done);
       box-shadow: inset 3px 0 0 var(--done);
+    }
+
+    .queue-item.is-secondary-running {
+      border-color: var(--secondary-run);
+      box-shadow: inset 3px 0 0 var(--secondary-run);
+    }
+
+    .queue-item.is-up-next {
+      border-color: var(--accent-strong);
+      box-shadow: inset 3px 0 0 var(--accent-strong);
     }
 
     .queue-item.is-done {
@@ -317,10 +336,22 @@
       flex-shrink: 0;
     }
 
-    .queue-item.is-next .order-num {
+    .queue-item.is-running .order-num {
       background: var(--done);
       color: #14261f;
       border-color: var(--done);
+    }
+
+    .queue-item.is-secondary-running .order-num {
+      background: var(--secondary-run);
+      color: #241905;
+      border-color: var(--secondary-run);
+    }
+
+    .queue-item.is-up-next .order-num {
+      background: var(--accent-strong);
+      color: #240c12;
+      border-color: var(--accent-strong);
     }
 
     .queue-info {
@@ -357,10 +388,22 @@
       border: 1px solid var(--border);
     }
 
-    .status-pill.next {
+    .status-pill.running {
       background: rgba(52, 211, 153, 0.16);
       border-color: var(--done);
       color: var(--done);
+    }
+
+    .status-pill.secondary-running {
+      background: var(--secondary-run-bg);
+      border-color: var(--secondary-run);
+      color: var(--secondary-run);
+    }
+
+    .status-pill.up-next {
+      background: var(--up-next-bg);
+      border-color: var(--accent-strong);
+      color: var(--accent-strong);
     }
 
     .status-pill.done {
@@ -381,6 +424,18 @@
       color: var(--forgot-text);
     }
 
+    .status-pill.partial-forgot {
+      background: rgba(250, 204, 21, 0.12);
+      border-color: var(--forgot-border);
+      color: var(--forgot-text);
+    }
+
+    .status-pill.incomplete {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
     .status-pill.skip {
       background: var(--skip-bg);
       border-color: var(--skip-border);
@@ -390,7 +445,7 @@
     .queue-controls {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
@@ -401,11 +456,6 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-    }
-
-    .icon-btn:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
     }
 
     .icon-btn.done-toggle.checked {
@@ -451,6 +501,11 @@
     }
 
     .picker-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
       font-size: 0.73rem;
       color: var(--muted);
     }
@@ -514,7 +569,7 @@
 
     <div class="filter-strip">
       <div class="tab-group" id="subjectFilterTabs"></div>
-      <span class="helper-note">Each subject keeps its own numbered sequence (#1 = Up Next in that subject).</span>
+      <span class="helper-note">1st active = Running • #2 Secondary Running toggle controls whether #2 is Secondary Running or Up Next</span>
     </div>
 
     <main class="subjects-stack" id="subjectsStack"></main>
@@ -743,12 +798,14 @@
 
     const TRACKER_KEY = "hsc_syllabus_tracker_raad_v5";
     const PLANNER_BY_SUBJECT_KEY = "hsc_study_sequence_by_subject_raad_v1";
+    const SECONDARY_RUNNING_KEY = "hsc_secondary_running_enabled_raad_v1";
 
     let trackerState = loadTrackerState();
-    // Map of subjectName -> ordered array of chapterIds
     let sequencesBySubject = loadSequencesBySubject();
+    // Map of subjectName -> boolean (whether #2 active chapter is Secondary Running)
+    let secondaryRunningBySubject = loadSecondaryRunning();
     let activeSubjectView = "ALL";
-    let dragState = null; // { subject, fromIndex }
+    let dragState = null;
 
     function loadTrackerState() {
       try {
@@ -775,9 +832,7 @@
         const raw = localStorage.getItem(PLANNER_BY_SUBJECT_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            return parsed;
-          }
+          if (parsed && typeof parsed === "object") return parsed;
         }
       } catch (e) {}
       return {};
@@ -785,6 +840,32 @@
 
     function saveSequencesBySubject() {
       localStorage.setItem(PLANNER_BY_SUBJECT_KEY, JSON.stringify(sequencesBySubject));
+    }
+
+    function loadSecondaryRunning() {
+      try {
+        const raw = localStorage.getItem(SECONDARY_RUNNING_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveSecondaryRunning() {
+      localStorage.setItem(SECONDARY_RUNNING_KEY, JSON.stringify(secondaryRunningBySubject));
+    }
+
+    function isSecondaryRunningEnabled(subjectName) {
+      // Default to true if not explicitly toggled off
+      return secondaryRunningBySubject[subjectName] !== false;
+    }
+
+    function toggleSecondaryRunning(subjectName) {
+      secondaryRunningBySubject[subjectName] = !isSecondaryRunningEnabled(subjectName);
+      saveSecondaryRunning();
+      render();
     }
 
     function getSubjectQueue(subjectName) {
@@ -836,12 +917,20 @@
       const data = trackerState.chapters[id] || {};
       if (data.tag === "skip") return { type: "skip", label: "Skipped" };
       if (data.done) return { type: "done", label: "Done" };
-      if (data.partial) {
-        const pct = typeof data.partialPct === "number" ? data.partialPct : 50;
-        return { type: "partial", label: `Partial (${pct}%)` };
+      const isPartial = Boolean(data.partial);
+      const isForgot = Boolean(data.forgot);
+      const pct = typeof data.partialPct === "number" ? data.partialPct : 50;
+
+      if (isPartial && isForgot) {
+        return { type: "partial-forgot", label: `Partially Finished (${pct}%) • Forgot` };
       }
-      if (data.forgot) return { type: "forgot", label: "Forgot" };
-      return { type: "pending", label: "Not Started" };
+      if (isPartial) {
+        return { type: "partial", label: `Partially Finished (${pct}%)` };
+      }
+      if (isForgot) {
+        return { type: "forgot", label: "Forgot" };
+      }
+      return { type: "incomplete", label: "Totally Incomplete" };
     }
 
     function toggleChapterDone(id) {
@@ -865,7 +954,7 @@
       }
     }
 
-    function addAllUnfinishedToSubjectQueue(subjectObj) {
+    function addAllRemainingToSubjectQueue(subjectObj) {
       const { list } = getSubjectChapters(subjectObj);
       const q = getSubjectQueue(subjectObj.subject);
       let added = 0;
@@ -934,6 +1023,7 @@
       sequencesBySubject[subjectObj.subject] = queue;
       saveSequencesBySubject();
 
+      const secEnabled = isSecondaryRunningEnabled(subjectObj.subject);
       const doneCount = queue.filter(id => getStatus(id).type === "done").length;
 
       const section = document.createElement("section");
@@ -944,6 +1034,9 @@
           <h2>${subjectObj.subject}</h2>
           <div class="subject-block-actions">
             <span class="badge-count">${queue.length} ordered • ${doneCount} done</span>
+            <button type="button" class="small-btn sec-run-toggle ${secEnabled ? "active-sec" : ""}" title="Toggle whether #2 active is Secondary Running">
+              #2 Secondary Running: ${secEnabled ? "ON" : "OFF"}
+            </button>
             <button type="button" class="small-btn add-remaining-btn">+ Add Remaining</button>
             <button type="button" class="small-btn danger clear-sub-btn">Clear List</button>
           </div>
@@ -954,14 +1047,17 @@
             <ol class="queue-list"></ol>
           </div>
           <div>
-            <div class="sub-col-title">${subjectObj.subject} — Chapters</div>
+            <div class="sub-col-title">${subjectObj.subject} — Remaining Chapters</div>
             <ul class="picker-list"></ul>
           </div>
         </div>
       `;
 
+      section.querySelector(".sec-run-toggle").addEventListener("click", () => {
+        toggleSecondaryRunning(subjectObj.subject);
+      });
       section.querySelector(".add-remaining-btn").addEventListener("click", () => {
-        addAllUnfinishedToSubjectQueue(subjectObj);
+        addAllRemainingToSubjectQueue(subjectObj);
       });
       section.querySelector(".clear-sub-btn").addEventListener("click", () => {
         clearSubjectQueue(subjectObj.subject);
@@ -971,23 +1067,56 @@
       if (queue.length === 0) {
         queueEl.innerHTML = `<li class="empty-state">No chapters in ${subjectObj.subject}'s order yet. Click <strong>+ Add</strong> on the right to build this subject's sequence.</li>`;
       } else {
-        const nextIdx = queue.findIndex(id => {
+        // Gather active (non-done, non-skipped) queue indices
+        const activeIndices = [];
+        queue.forEach((id, i) => {
           const t = getStatus(id).type;
-          return t !== "done" && t !== "skip";
+          if (t !== "done" && t !== "skip") {
+            activeIndices.push(i);
+          }
         });
+
+        const runningIdx = activeIndices[0] ?? -1;
+        let secondaryRunningIdx = -1;
+        let upNextIdx = -1;
+
+        if (secEnabled) {
+          secondaryRunningIdx = activeIndices[1] ?? -1;
+          upNextIdx = activeIndices[2] ?? -1;
+        } else {
+          // If #2 Secondary Running is not selected, #2 active becomes Up Next
+          upNextIdx = activeIndices[1] ?? -1;
+        }
 
         queue.forEach((id, idx) => {
           const chap = map.get(id);
           const st = getStatus(id);
-          const isNext = idx === nextIdx;
+          const isRunning = idx === runningIdx;
+          const isSecondaryRunning = idx === secondaryRunningIdx;
+          const isUpNext = idx === upNextIdx;
           const isDone = st.type === "done";
 
+          const roleClasses = [
+            isRunning ? "is-running" : "",
+            isSecondaryRunning ? "is-secondary-running" : "",
+            isUpNext ? "is-up-next" : "",
+            isDone ? "is-done" : ""
+          ].filter(Boolean).join(" ");
+
           const li = document.createElement("li");
-          li.className = `queue-item${isNext ? " is-next" : ""}${isDone ? " is-done" : ""}`;
+          li.className = `queue-item ${roleClasses}`.trim();
           li.draggable = true;
 
-          const nextBadge = isNext ? `<span class="status-pill next">Up Next</span>` : "";
-          const statusBadge = st.type !== "pending"
+          let roleBadge = "";
+          if (isRunning) {
+            roleBadge = `<span class="status-pill running">Running</span>`;
+          } else if (isSecondaryRunning) {
+            roleBadge = `<span class="status-pill secondary-running">Secondary Running</span>`;
+          } else if (isUpNext) {
+            roleBadge = `<span class="status-pill up-next">Up Next</span>`;
+          }
+
+          const statusBadge = st.type !== "incomplete"
             ? `<span class="status-pill ${st.type}">${st.label}</span>`
             : "";
 
@@ -997,21 +1126,17 @@
               <div class="queue-title">${chap.name}</div>
               <div class="queue-meta">
                 <span>${chap.paper}</span>
-                ${nextBadge}
+                ${roleBadge}
                 ${statusBadge}
               </div>
             </div>
             <div class="queue-controls">
               <button type="button" class="icon-btn done-toggle ${isDone ? "checked" : ""}" title="${isDone ? "Mark Undone" : "Mark Done"}">✓</button>
-              <button type="button" class="icon-btn up-btn" ${idx === 0 ? "disabled" : ""} title="Move Up">↑</button>
-              <button type="button" class="icon-btn down-btn" ${idx === queue.length - 1 ? "disabled" : ""} title="Move Down">↓</button>
               <button type="button" class="icon-btn remove-btn" title="Remove">✕</button>
             </div>
           `;
 
           li.querySelector(".done-toggle").addEventListener("click", () => toggleChapterDone(id));
-          li.querySelector(".up-btn").addEventListener("click", () => moveInSubjectQueue(subjectObj.subject, idx, idx - 1));
-          li.querySelector(".down-btn").addEventListener("click", () => moveInSubjectQueue(subjectObj.subject, idx, idx + 1));
           li.querySelector(".remove-btn").addEventListener("click", () => removeFromSubjectQueue(subjectObj.subject, idx));
 
           li.addEventListener("dragstart", () => {
@@ -1042,31 +1167,43 @@
         });
       }
 
+      // Right side: ONLY chapters other than completed ("done") & skipped ("skip")
       const pickerEl = section.querySelector(".picker-list");
       const queuedSet = new Set(queue);
-
-      list.forEach(chap => {
-        const inQueue = queuedSet.has(chap.id);
-        const st = getStatus(chap.id);
-        const li = document.createElement("li");
-        li.className = `picker-item${inQueue ? " in-queue" : ""}`;
-
-        li.innerHTML = `
-          <div>
-            <div class="picker-title">${chap.index}. ${chap.name}</div>
-            <div class="picker-sub">${chap.paper}${st.type !== "pending" ? ` • ${st.label}` : ""}</div>
-          </div>
-          <button type="button" class="add-btn" ${inQueue ? "disabled" : ""}>${inQueue ? "In List" : "+ Add"}</button>
-        `;
-
-        if (!inQueue) {
-          li.querySelector(".add-btn").addEventListener("click", () => {
-            addToSubjectQueue(subjectObj.subject, chap.id);
-          });
-        }
-
-        pickerEl.appendChild(li);
+      const remainingChapters = list.filter(chap => {
+        const stType = getStatus(chap.id).type;
+        return stType !== "done" && stType !== "skip";
       });
+
+      if (remainingChapters.length === 0) {
+        pickerEl.innerHTML = `<li class="empty-state">All chapters in ${subjectObj.subject} are either completed or skipped.</li>`;
+      } else {
+        remainingChapters.forEach(chap => {
+          const inQueue = queuedSet.has(chap.id);
+          const st = getStatus(chap.id);
+          const li = document.createElement("li");
+          li.className = `picker-item${inQueue ? " in-queue" : ""}`;
+
+          li.innerHTML = `
+            <div>
+              <div class="picker-title">${chap.index}. ${chap.name}</div>
+              <div class="picker-sub">
+                <span>${chap.paper}</span>
+                <span class="status-pill ${st.type}">${st.label}</span>
+              </div>
+            </div>
+            <button type="button" class="add-btn" ${inQueue ? "disabled" : ""}>${inQueue ? "In List" : "+ Add"}</button>
+          `;
+
+          if (!inQueue) {
+            li.querySelector(".add-btn").addEventListener("click", () => {
+              addToSubjectQueue(subjectObj.subject, chap.id);
+            });
+          }
+
+          pickerEl.appendChild(li);
+        });
+      }
 
       return section;
     }
@@ -1074,6 +1211,7 @@
     function render() {
       trackerState = loadTrackerState();
       sequencesBySubject = loadSequencesBySubject();
+      secondaryRunningBySubject = loadSecondaryRunning();
       const syllabus = getActiveSyllabus();
       renderFilterTabs(syllabus);
 
