@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Session — Study Stopwatch &amp; Subject Checklist</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --success: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 56px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: var(--surface-2);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+      border-color: var(--success);
+    }
+
+    .btn-danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Stopwatch Display */
+    .stopwatch-box {
+      text-align: center;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 16px;
+      margin-bottom: 18px;
+    }
+
+    .stopwatch-time {
+      font-size: 3.3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .stopwatch-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .controls-row .btn:not(.btn-sm) {
+      padding: 10px 18px;
+      font-size: 0.92rem;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Subject-wise Checklist */
+    .task-controls {
+      display: grid;
+      grid-template-columns: 165px 1fr auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .task-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .filter-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      color: var(--text);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .filter-btn.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .subject-group {
+      margin-bottom: 14px;
+    }
+
+    .subject-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .subject-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 7px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+
+    .task-item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-text {
+      overflow-wrap: anywhere;
+    }
+
+    .subject-pill {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      padding: 3px 6px;
+      border-radius: 6px;
+    }
+
+    .icon-btn:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    /* Logs */
+    .log-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: center;
+      padding: 14px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>⏱️ Focus Session</h1>
+        <p>Open-ended study stopwatch &amp; subject-wise session checklist</p>
+      </div>
+      <div class="nav-actions">
+        <a href="index.html" class="btn">← Syllabus Tracker</a>
+        <button id="exportBtn" class="btn">⬇ Export JSON</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left Column: Stopwatch & Today's Study Time -->
+      <div class="stack">
+        <section class="card">
+          <div class="card-title">
+            <span>Study Stopwatch</span>
+            <button id="discardBtn" class="btn btn-sm">↺ Discard</button>
+          </div>
+
+          <div class="stopwatch-box">
+            <div id="stopwatchDisplay" class="stopwatch-time">00:00:00</div>
+            <div id="stopwatchSub" class="stopwatch-sub">Total studied today: 0h 0m</div>
+          </div>
+
+          <div class="controls-row">
+            <button id="saveSessionBtn" class="btn btn-success btn-sm">✓ Save &amp; Reset</button>
+            <button id="toggleBtn" class="btn btn-primary">▶ Start</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span>Today's Study Time</span>
+            <button id="resetAllBtn" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;">Reset Day</button>
+          </div>
+          <div class="stats-row">
+            <div class="stat-box">
+              <div id="statHours" class="stat-val">0.0h</div>
+              <div class="stat-lbl">Hours Studied</div>
+            </div>
+            <div class="stat-box">
+              <div id="statDuration" class="stat-val">0h 0m</div>
+              <div class="stat-lbl">Exact Time</div>
+            </div>
+            <div class="stat-box">
+              <div id="statBlocks" class="stat-val">0</div>
+              <div class="stat-lbl">Saved Sessions</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Subject-wise Checklist & Study Log -->
+      <div class="stack">
+        <section class="card">
+          <div class="card-title">
+            <span>Subject-Wise Checklist</span>
+            <span id="checklistCounter" class="badge">0/0 done</span>
+          </div>
+
+          <div class="task-controls">
+            <select id="taskSubjectSelect" aria-label="Select subject for checklist item">
+              <option value="Physics">Physics</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Higher Mathematics">Higher Mathematics</option>
+              <option value="ICT">ICT</option>
+              <option value="Biology">Biology</option>
+              <option value="Bangla">Bangla</option>
+              <option value="English">English</option>
+              <option value="General">General</option>
+            </select>
+            <input type="text" id="taskInput" placeholder="Add a topic, problem set, or revision task..." />
+            <button id="addTaskBtn" class="btn btn-primary">Add</button>
+          </div>
+
+          <div id="filterRow" class="filter-row"></div>
+          <div id="taskGroupsContainer"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span>Logged Study Sessions</span>
+          </div>
+          <ul id="logList" class="log-list"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "hsc_focus_stopwatch_subject_checklist_v1";
+    const SUBJECTS = [
+      "Physics",
+      "Chemistry",
+      "Higher Mathematics",
+      "ICT",
+      "Biology",
+      "Bangla",
+      "English",
+      "General"
+    ];
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    let state = loadState();
+    let activeFilter = "All";
+    let elapsedSeconds = 0;
+    let intervalId = null;
+    let lastTick = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.date === todayStr) {
+            return {
+              date: todayStr,
+              totalSecondsToday: parsed.totalSecondsToday || 0,
+              sessionsCount: parsed.sessionsCount || 0,
+              tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+              logs: Array.isArray(parsed.logs) ? parsed.logs : []
+            };
+          }
+        }
+      } catch (e) {}
+
+      return {
+        date: todayStr,
+        totalSecondsToday: 0,
+        sessionsCount: 0,
+        tasks: [],
+        logs: []
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderStats();
+      renderFilterButtons();
+      renderTasks();
+      renderLogs();
+    }
+
+    // --- Stopwatch ---
+    const stopwatchDisplay = document.getElementById("stopwatchDisplay");
+    const stopwatchSub = document.getElementById("stopwatchSub");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const saveSessionBtn = document.getElementById("saveSessionBtn");
+    const discardBtn = document.getElementById("discardBtn");
+
+    function formatHMS(sec) {
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const remSec = sec % 60;
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+    }
+
+    function formatHM(sec) {
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      return `${hrs}h ${mins}m`;
+    }
+
+    function updateStopwatchUI() {
+      stopwatchDisplay.textContent = formatHMS(elapsedSeconds);
+      stopwatchSub.textContent = `Total studied today: ${formatHM(state.totalSecondsToday)}`;
+      document.title = intervalId
+        ? `${formatHMS(elapsedSeconds)} — Studying`
+        : "Focus Session — Study Stopwatch";
+    }
+
+    function startStopwatch() {
+      if (intervalId) return;
+      lastTick = Date.now();
+      toggleBtn.textContent = "⏸ Pause";
+      intervalId = setInterval(() => {
+        const now = Date.now();
+        const delta = Math.floor((now - lastTick) / 1000);
+        if (delta >= 1) {
+          elapsedSeconds += delta;
+          lastTick += delta * 1000;
+          updateStopwatchUI();
+        }
+      }, 250);
+    }
+
+    function pauseStopwatch() {
+      if (!intervalId) return;
+      clearInterval(intervalId);
+      intervalId = null;
+      lastTick = null;
+      toggleBtn.textContent = "▶ Start";
+      updateStopwatchUI();
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (intervalId) pauseStopwatch();
+      else startStopwatch();
+    });
+
+    saveSessionBtn.addEventListener("click", () => {
+      pauseStopwatch();
+      if (elapsedSeconds < 1) return;
+
+      state.totalSecondsToday += elapsedSeconds;
+      state.sessionsCount += 1;
+      state.logs.unshift({
+        seconds: elapsedSeconds,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+
+      elapsedSeconds = 0;
+      updateStopwatchUI();
+      saveState();
+    });
+
+    discardBtn.addEventListener("click", () => {
+      pauseStopwatch();
+      elapsedSeconds = 0;
+      updateStopwatchUI();
+    });
+
+    // --- Subject-wise Checklist ---
+    const taskSubjectSelect = document.getElementById("taskSubjectSelect");
+    const taskInput = document.getElementById("taskInput");
+    const addTaskBtn = document.getElementById("addTaskBtn");
+    const filterRow = document.getElementById("filterRow");
+    const taskGroupsContainer = document.getElementById("taskGroupsContainer");
+    const checklistCounter = document.getElementById("checklistCounter");
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      const subject = taskSubjectSelect.value;
+      if (!text) return;
+
+      state.tasks.push({
+        id: Date.now() + Math.random(),
+        subject,
+        text,
+        done: false
+      });
+      taskInput.value = "";
+      saveState();
+    }
+
+    addTaskBtn.addEventListener("click", addTask);
+    taskInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTask();
+    });
+
+    function renderFilterButtons() {
+      const filters = ["All", ...SUBJECTS];
+      filterRow.innerHTML = "";
+
+      filters.forEach((filter) => {
+        const count = filter === "All"
+          ? state.tasks.length
+          : state.tasks.filter((t) => t.subject === filter).length;
+
+        if (filter !== "All" && count === 0 && activeFilter !== filter) return;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `filter-btn ${activeFilter === filter ? "active" : ""}`;
+        btn.textContent = `${filter} (${count})`;
+        btn.addEventListener("click", () => {
+          activeFilter = filter;
+          renderFilterButtons();
+          renderTasks();
+        });
+        filterRow.appendChild(btn);
+      });
+    }
+
+    function renderTasks() {
+      const doneTotal = state.tasks.filter((t) => t.done).length;
+      checklistCounter.textContent = `${doneTotal}/${state.tasks.length} done`;
+
+      const filteredTasks = activeFilter === "All"
+        ? state.tasks
+        : state.tasks.filter((t) => t.subject === activeFilter);
+
+      taskGroupsContainer.innerHTML = "";
+
+      if (filteredTasks.length === 0) {
+        taskGroupsContainer.innerHTML = `<div class="empty-msg">No checklist items for "${escapeHtml(activeFilter)}".</div>`;
+        return;
+      }
+
+      const subjectsToShow = activeFilter === "All"
+        ? SUBJECTS.filter((subj) => filteredTasks.some((t) => t.subject === subj))
+        : [activeFilter];
+
+      subjectsToShow.forEach((subj) => {
+        const items = filteredTasks.filter((t) => t.subject === subj);
+        if (items.length === 0) return;
+
+        const doneInSubj = items.filter((t) => t.done).length;
+        const groupDiv = document.createElement("div");
+        groupDiv.className = "subject-group";
+
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "subject-group-header";
+        headerDiv.innerHTML = `
+          <span>${escapeHtml(subj)}</span>
+          <span>${doneInSubj}/${items.length}</span>
+        `;
+
+        const ul = document.createElement("ul");
+        ul.className = "task-list";
+
+        items.forEach((task) => {
+          const li = document.createElement("li");
+          li.className = `task-item ${task.done ? "done" : ""}`;
+          li.innerHTML = `
+            <label class="task-left">
+              <input type="checkbox" ${task.done ? "checked" : ""} />
+              <span class="task-text">${escapeHtml(task.text)}</span>
+            </label>
+            <span class="subject-pill">${escapeHtml(task.subject)}</span>
+            <button class="icon-btn" title="Delete">✕</button>
+          `;
+
+          li.querySelector("input").addEventListener("change", () => {
+            task.done = !task.done;
+            saveState();
+          });
+
+          li.querySelector(".icon-btn").addEventListener("click", () => {
+            state.tasks = state.tasks.filter((t) => t.id !== task.id);
+            saveState();
+          });
+
+          ul.appendChild(li);
+        });
+
+        groupDiv.appendChild(headerDiv);
+        groupDiv.appendChild(ul);
+        taskGroupsContainer.appendChild(groupDiv);
+      });
+    }
+
+    // --- Stats & Logs ---
+    function renderStats() {
+      const hoursDecimal = (state.totalSecondsToday / 3600).toFixed(1);
+      document.getElementById("statHours").textContent = `${hoursDecimal}h`;
+      document.getElementById("statDuration").textContent = formatHM(state.totalSecondsToday);
+      document.getElementById("statBlocks").textContent = state.sessionsCount;
+      updateStopwatchUI();
+    }
+
+    function renderLogs() {
+      const logList = document.getElementById("logList");
+      logList.innerHTML = "";
+      if (state.logs.length === 0) {
+        logList.innerHTML = `<li class="empty-msg">Click "Save &amp; Reset" on the stopwatch to log study time.</li>`;
+        return;
+      }
+      state.logs.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "log-item";
+        li.innerHTML = `
+          <div>
+            <strong>Study Session</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">${item.time}</div>
+          </div>
+          <span class="badge">+${formatHM(item.seconds)}</span>
+        `;
+        logList.appendChild(li);
+      });
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-stopwatch-${todayStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (confirm("Reset today's hours studied, logged sessions, and subject checklist?")) {
+        state.totalSecondsToday = 0;
+        state.sessionsCount = 0;
+        state.tasks = [];
+        state.logs = [];
+        activeFilter = "All";
+        saveState();
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    saveState();
+  </script>
+</body>
+</html>
