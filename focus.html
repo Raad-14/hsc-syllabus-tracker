@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Focus Session — Study Stopwatch &amp; Subject Checklist</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MCCX3MGWT0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-MCCX3MGWT0');
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -19,7 +27,7 @@
       --radius: 16px;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -414,6 +422,7 @@
       </div>
       <div class="nav-actions">
         <a href="index.html" class="btn">← Syllabus Tracker</a>
+        <a href="planner.html" class="btn">Sequence Planner</a>
         <button id="exportBtn" class="btn">⬇ Export JSON</button>
       </div>
     </header>
