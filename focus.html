@@ -4,14 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Focus Session — Study Stopwatch &amp; Subject Checklist</title>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MCCX3MGWT0"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-MCCX3MGWT0');
-  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -22,12 +14,13 @@
       --accent: #38bdf8;
       --accent-glow: rgba(56, 189, 248, 0.22);
       --success: #22c55e;
+      --warning: #f59e0b;
       --danger: #ef4444;
       --border: rgba(148, 163, 184, 0.16);
       --radius: 16px;
     }
 
-    *, *::before, *::after {
+    * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -120,15 +113,6 @@
       border-color: var(--success);
     }
 
-    .btn-danger {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-
-    .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.15);
-    }
-
     .grid {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
@@ -174,6 +158,17 @@
       background: var(--accent-glow);
       color: var(--accent);
       font-weight: 600;
+    }
+
+    .prev-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     /* Stopwatch Display */
@@ -333,7 +328,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: 8px 12px;
       background: rgba(15, 23, 42, 0.55);
       border: 1px solid var(--border);
@@ -341,7 +336,7 @@
       font-size: 0.88rem;
     }
 
-    .task-item.done span {
+    .task-item.done span.task-text {
       text-decoration: line-through;
       color: var(--muted);
     }
@@ -384,32 +379,61 @@
       background: rgba(239, 68, 68, 0.12);
     }
 
-    /* Logs */
+    /* Daily Saved Sessions */
+    .day-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .day-block {
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .day-date {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
     .log-list {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 220px;
-      overflow-y: auto;
+      gap: 6px;
     }
 
     .log-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 12px;
-      border-radius: 9px;
-      background: rgba(15, 23, 42, 0.5);
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.65);
       border: 1px solid var(--border);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
 
     .empty-msg {
       color: var(--muted);
       font-size: 0.84rem;
       text-align: center;
-      padding: 14px 0;
+      padding: 12px 0;
     }
   </style>
 </head>
@@ -418,17 +442,16 @@
     <header>
       <div class="brand">
         <h1>⏱️ Focus Session</h1>
-        <p>Open-ended study stopwatch &amp; subject-wise session checklist</p>
+        <p>Auto-midnight daily study log &amp; subject-wise checklist</p>
       </div>
       <div class="nav-actions">
         <a href="index.html" class="btn">← Syllabus Tracker</a>
-        <a href="planner.html" class="btn">Sequence Planner</a>
         <button id="exportBtn" class="btn">⬇ Export JSON</button>
       </div>
     </header>
 
     <div class="grid">
-      <!-- Left Column: Stopwatch & Today's Study Time -->
+      <!-- Left Column: Stopwatch, Today's Study Time & Saved Daily Sessions -->
       <div class="stack">
         <section class="card">
           <div class="card-title">
@@ -450,7 +473,7 @@
         <section class="card">
           <div class="card-title">
             <span>Today's Study Time</span>
-            <button id="resetAllBtn" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;">Reset Day</button>
+            <span id="currentDayLabel" class="badge"></span>
           </div>
           <div class="stats-row">
             <div class="stat-box">
@@ -467,9 +490,16 @@
             </div>
           </div>
         </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span>Saved Study Sessions by Day</span>
+          </div>
+          <div id="dayHistoryContainer" class="day-history-list"></div>
+        </section>
       </div>
 
-      <!-- Right Column: Subject-wise Checklist & Study Log -->
+      <!-- Right Column: Subject-wise Checklist -->
       <div class="stack">
         <section class="card">
           <div class="card-title">
@@ -495,19 +525,12 @@
           <div id="filterRow" class="filter-row"></div>
           <div id="taskGroupsContainer"></div>
         </section>
-
-        <section class="card">
-          <div class="card-title">
-            <span>Logged Study Sessions</span>
-          </div>
-          <ul id="logList" class="log-list"></ul>
-        </section>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "hsc_focus_stopwatch_subject_checklist_v1";
+    const STORAGE_KEY = "hsc_focus_daily_archive_v1";
     const SUBJECTS = [
       "Physics",
       "Chemistry",
@@ -518,46 +541,96 @@
       "English",
       "General"
     ];
-    const todayStr = new Date().toISOString().slice(0, 10);
 
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function createEmptyDayRecord(dateKey) {
+      return {
+        date: dateKey,
+        totalSeconds: 0,
+        sessionsCount: 0,
+        logs: []
+      };
+    }
+
+    let currentDateKey = getLocalDateKey();
     let state = loadState();
     let activeFilter = "All";
     let elapsedSeconds = 0;
     let intervalId = null;
     let lastTick = null;
 
+    function ensureDayRecord(targetState, dateKey) {
+      if (!targetState.days[dateKey]) {
+        targetState.days[dateKey] = createEmptyDayRecord(dateKey);
+      }
+      return targetState.days[dateKey];
+    }
+
     function loadState() {
+      const todayKey = getLocalDateKey();
+      const base = {
+        activeDate: todayKey,
+        days: {
+          [todayKey]: createEmptyDayRecord(todayKey)
+        },
+        tasks: []
+      };
+
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.date === todayStr) {
-            return {
-              date: todayStr,
-              totalSecondsToday: parsed.totalSecondsToday || 0,
-              sessionsCount: parsed.sessionsCount || 0,
-              tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-              logs: Array.isArray(parsed.logs) ? parsed.logs : []
-            };
-          }
-        }
-      } catch (e) {}
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
 
-      return {
-        date: todayStr,
-        totalSecondsToday: 0,
-        sessionsCount: 0,
-        tasks: [],
-        logs: []
-      };
+        const merged = {
+          activeDate: todayKey,
+          days: parsed.days && typeof parsed.days === "object" ? parsed.days : {},
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
+        };
+
+        ensureDayRecord(merged, todayKey);
+
+        if (parsed.activeDate && parsed.activeDate !== todayKey) {
+          ensureDayRecord(merged, parsed.activeDate);
+          merged.tasks = merged.tasks
+            .filter((t) => !t.done)
+            .map((t) => ({ ...t, previousDay: true }));
+        }
+
+        return merged;
+      } catch (e) {
+        return base;
+      }
+    }
+
+    function checkMidnightRollover() {
+      const nowKey = getLocalDateKey();
+      if (nowKey === currentDateKey) return false;
+
+      // Ensure the completed previous day is preserved even if 0 seconds
+      ensureDayRecord(state, currentDateKey);
+      ensureDayRecord(state, nowKey);
+
+      // Remove completed checklist items; keep unfinished ones marked as Previous Day
+      state.tasks = state.tasks
+        .filter((t) => !t.done)
+        .map((t) => ({ ...t, previousDay: true }));
+
+      currentDateKey = nowKey;
+      state.activeDate = nowKey;
+      saveState();
+      return true;
     }
 
     function saveState() {
+      ensureDayRecord(state, currentDateKey);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderStats();
-      renderFilterButtons();
-      renderTasks();
-      renderLogs();
+      renderAll();
     }
 
     // --- Stopwatch ---
@@ -581,18 +654,21 @@
     }
 
     function updateStopwatchUI() {
+      const todayRec = ensureDayRecord(state, currentDateKey);
       stopwatchDisplay.textContent = formatHMS(elapsedSeconds);
-      stopwatchSub.textContent = `Total studied today: ${formatHM(state.totalSecondsToday)}`;
+      stopwatchSub.textContent = `Total studied today (${currentDateKey}): ${formatHM(todayRec.totalSeconds)}`;
       document.title = intervalId
         ? `${formatHMS(elapsedSeconds)} — Studying`
         : "Focus Session — Study Stopwatch";
     }
 
     function startStopwatch() {
+      checkMidnightRollover();
       if (intervalId) return;
       lastTick = Date.now();
       toggleBtn.textContent = "⏸ Pause";
       intervalId = setInterval(() => {
+        checkMidnightRollover();
         const now = Date.now();
         const delta = Math.floor((now - lastTick) / 1000);
         if (delta >= 1) {
@@ -618,12 +694,14 @@
     });
 
     saveSessionBtn.addEventListener("click", () => {
+      checkMidnightRollover();
       pauseStopwatch();
       if (elapsedSeconds < 1) return;
 
-      state.totalSecondsToday += elapsedSeconds;
-      state.sessionsCount += 1;
-      state.logs.unshift({
+      const todayRec = ensureDayRecord(state, currentDateKey);
+      todayRec.totalSeconds += elapsedSeconds;
+      todayRec.sessionsCount += 1;
+      todayRec.logs.unshift({
         seconds: elapsedSeconds,
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       });
@@ -648,6 +726,7 @@
     const checklistCounter = document.getElementById("checklistCounter");
 
     function addTask() {
+      checkMidnightRollover();
       const text = taskInput.value.trim();
       const subject = taskSubjectSelect.value;
       if (!text) return;
@@ -656,7 +735,8 @@
         id: Date.now() + Math.random(),
         subject,
         text,
-        done: false
+        done: false,
+        previousDay: false
       });
       taskInput.value = "";
       saveState();
@@ -731,11 +811,16 @@
         items.forEach((task) => {
           const li = document.createElement("li");
           li.className = `task-item ${task.done ? "done" : ""}`;
+          const prevTag = task.previousDay
+            ? `<span class="prev-badge">Previous Day</span>`
+            : "";
+
           li.innerHTML = `
             <label class="task-left">
               <input type="checkbox" ${task.done ? "checked" : ""} />
               <span class="task-text">${escapeHtml(task.text)}</span>
             </label>
+            ${prevTag}
             <span class="subject-pill">${escapeHtml(task.subject)}</span>
             <button class="icon-btn" title="Delete">✕</button>
           `;
@@ -759,34 +844,67 @@
       });
     }
 
-    // --- Stats & Logs ---
+    // --- Today's Stats & Day-by-Day Archive ---
     function renderStats() {
-      const hoursDecimal = (state.totalSecondsToday / 3600).toFixed(1);
+      const todayRec = ensureDayRecord(state, currentDateKey);
+      const hoursDecimal = (todayRec.totalSeconds / 3600).toFixed(1);
+      document.getElementById("currentDayLabel").textContent = currentDateKey;
       document.getElementById("statHours").textContent = `${hoursDecimal}h`;
-      document.getElementById("statDuration").textContent = formatHM(state.totalSecondsToday);
-      document.getElementById("statBlocks").textContent = state.sessionsCount;
+      document.getElementById("statDuration").textContent = formatHM(todayRec.totalSeconds);
+      document.getElementById("statBlocks").textContent = todayRec.sessionsCount;
       updateStopwatchUI();
     }
 
-    function renderLogs() {
-      const logList = document.getElementById("logList");
-      logList.innerHTML = "";
-      if (state.logs.length === 0) {
-        logList.innerHTML = `<li class="empty-msg">Click "Save &amp; Reset" on the stopwatch to log study time.</li>`;
+    function renderDayHistory() {
+      const container = document.getElementById("dayHistoryContainer");
+      container.innerHTML = "";
+
+      const sortedDates = Object.keys(state.days).sort((a, b) => b.localeCompare(a));
+      if (sortedDates.length === 0) {
+        container.innerHTML = `<div class="empty-msg">No saved days yet.</div>`;
         return;
       }
-      state.logs.forEach((item) => {
-        const li = document.createElement("li");
-        li.className = "log-item";
-        li.innerHTML = `
-          <div>
-            <strong>Study Session</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">${item.time}</div>
+
+      sortedDates.forEach((dateKey) => {
+        const rec = ensureDayRecord(state, dateKey);
+        const dayDiv = document.createElement("div");
+        dayDiv.className = "day-block";
+
+        const titleSuffix = dateKey === currentDateKey ? " (Today)" : "";
+        const hoursText = `${(rec.totalSeconds / 3600).toFixed(1)}h (${formatHM(rec.totalSeconds)})`;
+
+        let logsHtml = "";
+        if (!rec.logs || rec.logs.length === 0) {
+          logsHtml = `<li class="empty-msg" style="padding:6px 0;">0h 0m recorded</li>`;
+        } else {
+          logsHtml = rec.logs.map((entry) => `
+            <li class="log-item">
+              <div>
+                <strong>Study Session</strong>
+                <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(entry.time)}</div>
+              </div>
+              <span class="badge">+${formatHM(entry.seconds)}</span>
+            </li>
+          `).join("");
+        }
+
+        dayDiv.innerHTML = `
+          <div class="day-header">
+            <span class="day-date">${escapeHtml(dateKey)}${titleSuffix}</span>
+            <span class="badge">${hoursText}</span>
           </div>
-          <span class="badge">+${formatHM(item.seconds)}</span>
+          <ul class="log-list">${logsHtml}</ul>
         `;
-        logList.appendChild(li);
+
+        container.appendChild(dayDiv);
       });
+    }
+
+    function renderAll() {
+      renderStats();
+      renderFilterButtons();
+      renderTasks();
+      renderDayHistory();
     }
 
     document.getElementById("exportBtn").addEventListener("click", () => {
@@ -794,20 +912,9 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `study-stopwatch-${todayStr}.json`;
+      a.download = `study-log-${currentDateKey}.json`;
       a.click();
       URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      if (confirm("Reset today's hours studied, logged sessions, and subject checklist?")) {
-        state.totalSecondsToday = 0;
-        state.sessionsCount = 0;
-        state.tasks = [];
-        state.logs = [];
-        activeFilter = "All";
-        saveState();
-      }
     });
 
     function escapeHtml(str) {
@@ -819,6 +926,11 @@
         "'": "&#39;"
       }[m]));
     }
+
+    // Check every second so midnight (12:00 AM) rolls over automatically even while idle
+    setInterval(() => {
+      checkMidnightRollover();
+    }, 1000);
 
     saveState();
   </script>
