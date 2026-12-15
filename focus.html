@@ -574,6 +574,36 @@
       return targetState.days[dateKey];
     }
 
+    function applyTaskRolloverForDate(targetState, referenceDateKey, fallbackPriorDateKey = null) {
+      const updatedTasks = [];
+      (targetState.tasks || []).forEach((task) => {
+        if (!task || typeof task !== "object") return;
+        const taskDate = typeof task.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dateKey)
+          ? task.dateKey
+          : (fallbackPriorDateKey || referenceDateKey);
+
+        const isFromPriorDay = taskDate < referenceDateKey || Boolean(task.previousDay && taskDate <= referenceDateKey);
+
+        if (isFromPriorDay) {
+          if (task.done) {
+            return; // Remove completed tasks from previous days
+          }
+          updatedTasks.push({
+            ...task,
+            dateKey: taskDate,
+            previousDay: true
+          });
+        } else {
+          updatedTasks.push({
+            ...task,
+            dateKey: taskDate,
+            previousDay: Boolean(task.previousDay)
+          });
+        }
+      });
+      targetState.tasks = updatedTasks;
+    }
+
     function loadState() {
       const todayKey = getLocalDateKey();
       const base = {
@@ -589,20 +619,21 @@
         if (!raw) return base;
         const parsed = JSON.parse(raw);
 
+        const priorDateKey = parsed.activeDate && parsed.activeDate < todayKey
+          ? parsed.activeDate
+          : null;
+
         const merged = {
           activeDate: todayKey,
           days: parsed.days && typeof parsed.days === "object" ? parsed.days : {},
           tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
         };
 
-        ensureDayRecord(merged, todayKey);
-
-        if (parsed.activeDate && parsed.activeDate !== todayKey) {
-          ensureDayRecord(merged, parsed.activeDate);
-          merged.tasks = merged.tasks
-            .filter((t) => !t.done)
-            .map((t) => ({ ...t, previousDay: true }));
+        if (priorDateKey) {
+          ensureDayRecord(merged, priorDateKey);
         }
+        ensureDayRecord(merged, todayKey);
+        applyTaskRolloverForDate(merged, todayKey, priorDateKey);
 
         return merged;
       } catch (e) {
@@ -612,14 +643,21 @@
 
     function checkMidnightRollover() {
       const nowKey = getLocalDateKey();
-      if (nowKey === currentDateKey) return false;
+      const prevKey = currentDateKey;
+      const dateChanged = nowKey !== prevKey;
 
-      ensureDayRecord(state, currentDateKey);
+      const hasStaleTasks = (state.tasks || []).some((t) => {
+        const tDate = t && t.dateKey ? t.dateKey : prevKey;
+        return tDate < nowKey && (t.done || !t.previousDay);
+      });
+
+      if (!dateChanged && !hasStaleTasks) return false;
+
+      if (dateChanged) {
+        ensureDayRecord(state, prevKey);
+      }
       ensureDayRecord(state, nowKey);
-
-      state.tasks = state.tasks
-        .filter((t) => !t.done)
-        .map((t) => ({ ...t, previousDay: true }));
+      applyTaskRolloverForDate(state, nowKey, prevKey);
 
       currentDateKey = nowKey;
       state.activeDate = nowKey;
@@ -633,7 +671,7 @@
       renderAll();
     }
 
-    // --- Import JSON (Supports both v1/v2 flat exports & daily archive exports) ---
+    // --- Import JSON ---
     function normalizeImportedLogs(logsArr) {
       if (!Array.isArray(logsArr)) return [];
       return logsArr
@@ -677,10 +715,10 @@
         throw new Error("Invalid JSON structure.");
       }
 
+      const nowKey = getLocalDateKey();
       let importedDaysCount = 0;
       let importedTasksCount = 0;
 
-      // Case 1: New daily archive format ({ days: { "2026-12-15": {...} }, tasks: [...] })
       if (data.days && typeof data.days === "object") {
         Object.keys(data.days).forEach((dKey) => {
           const dayObj = data.days[dKey] || {};
@@ -691,7 +729,6 @@
         });
       }
 
-      // Case 2: Older flat export format ({ date, totalSecondsToday / minutes, sessions, sessionsCount, logs, tasks })
       const hasFlatFields =
         "totalSecondsToday" in data ||
         "minutes" in data ||
@@ -702,7 +739,7 @@
       if (hasFlatFields) {
         const targetDate = (typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date.trim()))
           ? data.date.trim()
-          : currentDateKey;
+          : nowKey;
 
         let flatSeconds = Number(data.totalSecondsToday);
         if (!Number.isFinite(flatSeconds) || flatSeconds <= 0) {
@@ -715,16 +752,23 @@
         importedDaysCount += 1;
       }
 
-      // Import checklist items if present
       if (Array.isArray(data.tasks)) {
+        const sourceDate = (typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date.trim()))
+          ? data.date.trim()
+          : (typeof data.activeDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.activeDate.trim())
+            ? data.activeDate.trim()
+            : nowKey);
+
         data.tasks.forEach((t) => {
           if (!t || typeof t.text !== "string" || !t.text.trim()) return;
           const subj = SUBJECTS.includes(t.subject) ? t.subject : "General";
+          const taskDate = typeof t.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.dateKey)
+            ? t.dateKey
+            : sourceDate;
+          const isFromPriorDay = taskDate < nowKey;
           const isDone = Boolean(t.done);
-          const isPrev = Boolean(t.previousDay);
 
-          // Skip done tasks if importing onto a newer day than activeDate
-          if (data.activeDate && data.activeDate !== currentDateKey && isDone) return;
+          if (isFromPriorDay && isDone) return;
 
           const exists = state.tasks.some(
             (existing) => existing.subject === subj && existing.text.trim() === t.text.trim()
@@ -735,7 +779,8 @@
               subject: subj,
               text: t.text.trim(),
               done: isDone,
-              previousDay: data.activeDate && data.activeDate !== currentDateKey ? true : isPrev
+              dateKey: taskDate,
+              previousDay: isFromPriorDay || Boolean(t.previousDay)
             });
             importedTasksCount += 1;
           }
@@ -872,6 +917,7 @@
         subject,
         text,
         done: false,
+        dateKey: currentDateKey,
         previousDay: false
       });
       taskInput.value = "";
@@ -1067,6 +1113,7 @@
       checkMidnightRollover();
     }, 1000);
 
+    checkMidnightRollover();
     saveState();
   </script>
 </body>
