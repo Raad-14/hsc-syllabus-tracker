@@ -446,7 +446,9 @@
       </div>
       <div class="nav-actions">
         <a href="index.html" class="btn">← Syllabus Tracker</a>
+        <button id="importBtn" class="btn">⬆ Import JSON</button>
         <button id="exportBtn" class="btn">⬇ Export JSON</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
       </div>
     </header>
 
@@ -612,11 +614,9 @@
       const nowKey = getLocalDateKey();
       if (nowKey === currentDateKey) return false;
 
-      // Ensure the completed previous day is preserved even if 0 seconds
       ensureDayRecord(state, currentDateKey);
       ensureDayRecord(state, nowKey);
 
-      // Remove completed checklist items; keep unfinished ones marked as Previous Day
       state.tasks = state.tasks
         .filter((t) => !t.done)
         .map((t) => ({ ...t, previousDay: true }));
@@ -632,6 +632,142 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
     }
+
+    // --- Import JSON (Supports both v1/v2 flat exports & daily archive exports) ---
+    function normalizeImportedLogs(logsArr) {
+      if (!Array.isArray(logsArr)) return [];
+      return logsArr
+        .map((entry) => {
+          if (!entry || typeof entry !== "object") return null;
+          let sec = Number(entry.seconds);
+          if (!Number.isFinite(sec) || sec <= 0) {
+            const mins = Number(entry.minutes);
+            sec = Number.isFinite(mins) && mins > 0 ? Math.round(mins * 60) : 0;
+          }
+          if (sec <= 0) return null;
+          return {
+            seconds: Math.round(sec),
+            time: typeof entry.time === "string" && entry.time.trim()
+              ? entry.time.trim()
+              : "Imported"
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function mergeImportedDayData(dateKey, incomingSec, incomingCount, incomingLogs) {
+      const rec = ensureDayRecord(state, dateKey);
+      const normLogs = normalizeImportedLogs(incomingLogs);
+      const logsSum = normLogs.reduce((acc, item) => acc + item.seconds, 0);
+      const safeSec = Math.max(0, Math.round(Number(incomingSec) || 0), logsSum);
+
+      rec.totalSeconds += safeSec;
+      const derivedCount = normLogs.length > 0
+        ? normLogs.length
+        : (safeSec > 0 ? 1 : 0);
+      rec.sessionsCount += Math.max(0, Math.round(Number(incomingCount) || 0), derivedCount);
+
+      if (normLogs.length > 0) {
+        rec.logs = [...normLogs, ...rec.logs];
+      }
+    }
+
+    function importJsonPayload(data) {
+      if (!data || typeof data !== "object") {
+        throw new Error("Invalid JSON structure.");
+      }
+
+      let importedDaysCount = 0;
+      let importedTasksCount = 0;
+
+      // Case 1: New daily archive format ({ days: { "2026-12-15": {...} }, tasks: [...] })
+      if (data.days && typeof data.days === "object") {
+        Object.keys(data.days).forEach((dKey) => {
+          const dayObj = data.days[dKey] || {};
+          const sec = dayObj.totalSeconds ?? dayObj.totalSecondsToday ?? 0;
+          const cnt = dayObj.sessionsCount ?? 0;
+          mergeImportedDayData(dKey, sec, cnt, dayObj.logs);
+          importedDaysCount += 1;
+        });
+      }
+
+      // Case 2: Older flat export format ({ date, totalSecondsToday / minutes, sessions, sessionsCount, logs, tasks })
+      const hasFlatFields =
+        "totalSecondsToday" in data ||
+        "minutes" in data ||
+        "sessions" in data ||
+        "sessionsCount" in data ||
+        Array.isArray(data.logs);
+
+      if (hasFlatFields) {
+        const targetDate = (typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date.trim()))
+          ? data.date.trim()
+          : currentDateKey;
+
+        let flatSeconds = Number(data.totalSecondsToday);
+        if (!Number.isFinite(flatSeconds) || flatSeconds <= 0) {
+          const mins = Number(data.minutes);
+          flatSeconds = Number.isFinite(mins) && mins > 0 ? Math.round(mins * 60) : 0;
+        }
+
+        const flatCount = Number(data.sessionsCount ?? data.sessions ?? 0) || 0;
+        mergeImportedDayData(targetDate, flatSeconds, flatCount, data.logs);
+        importedDaysCount += 1;
+      }
+
+      // Import checklist items if present
+      if (Array.isArray(data.tasks)) {
+        data.tasks.forEach((t) => {
+          if (!t || typeof t.text !== "string" || !t.text.trim()) return;
+          const subj = SUBJECTS.includes(t.subject) ? t.subject : "General";
+          const isDone = Boolean(t.done);
+          const isPrev = Boolean(t.previousDay);
+
+          // Skip done tasks if importing onto a newer day than activeDate
+          if (data.activeDate && data.activeDate !== currentDateKey && isDone) return;
+
+          const exists = state.tasks.some(
+            (existing) => existing.subject === subj && existing.text.trim() === t.text.trim()
+          );
+          if (!exists) {
+            state.tasks.push({
+              id: Date.now() + Math.random(),
+              subject: subj,
+              text: t.text.trim(),
+              done: isDone,
+              previousDay: data.activeDate && data.activeDate !== currentDateKey ? true : isPrev
+            });
+            importedTasksCount += 1;
+          }
+        });
+      }
+
+      saveState();
+      alert(`Imported ${importedDaysCount} day record(s) and ${importedTasksCount} checklist item(s).`);
+    }
+
+    const importBtn = document.getElementById("importBtn");
+    const importFileInput = document.getElementById("importFileInput");
+
+    importBtn.addEventListener("click", () => {
+      importFileInput.value = "";
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          importJsonPayload(parsed);
+        } catch (err) {
+          alert("Could not import file: please select a valid JSON export file.");
+        }
+      };
+      reader.readAsText(file);
+    });
 
     // --- Stopwatch ---
     const stopwatchDisplay = document.getElementById("stopwatchDisplay");
@@ -927,7 +1063,6 @@
       }[m]));
     }
 
-    // Check every second so midnight (12:00 AM) rolls over automatically even while idle
     setInterval(() => {
       checkMidnightRollover();
     }, 1000);
