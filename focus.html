@@ -560,18 +560,53 @@
       };
     }
 
+    function createEmptyTimer() {
+      return {
+        isRunning: false,
+        startedAt: null,
+        accumulatedSeconds: 0,
+        pausedAt: null
+      };
+    }
+
     function normalizeTimerState(rawTimer) {
       if (!rawTimer || typeof rawTimer !== "object") {
-        return { isRunning: false, startedAt: null, accumulatedSeconds: 0 };
+        return createEmptyTimer();
       }
       const acc = Math.max(0, Math.floor(Number(rawTimer.accumulatedSeconds) || 0));
       const startedAt = Number(rawTimer.startedAt);
       const isRunning = Boolean(rawTimer.isRunning && Number.isFinite(startedAt) && startedAt > 0);
+      const pausedAt = !isRunning && typeof rawTimer.pausedAt === "string" && rawTimer.pausedAt.trim()
+        ? rawTimer.pausedAt.trim()
+        : null;
       return {
         isRunning,
         startedAt: isRunning ? startedAt : null,
-        accumulatedSeconds: acc
+        accumulatedSeconds: acc,
+        pausedAt
       };
+    }
+
+    function autoSavePausedTimerToDay(targetState, dateKey) {
+      const t = targetState.timer;
+      if (!t || t.isRunning || t.accumulatedSeconds < 1) return false;
+
+      const sec = Math.floor(t.accumulatedSeconds);
+      const rec = ensureDayRecord(targetState, dateKey);
+      rec.totalSeconds += sec;
+      rec.sessionsCount += 1;
+
+      const timeLabel = t.pausedAt
+        ? `Paused ${t.pausedAt} (Auto-saved at 12:00 AM)`
+        : "Auto-saved at 12:00 AM";
+
+      rec.logs.unshift({
+        seconds: sec,
+        time: timeLabel
+      });
+
+      targetState.timer = createEmptyTimer();
+      return true;
     }
 
     let currentDateKey = getLocalDateKey();
@@ -622,7 +657,7 @@
           [todayKey]: createEmptyDayRecord(todayKey)
         },
         tasks: [],
-        timer: { isRunning: false, startedAt: null, accumulatedSeconds: 0 }
+        timer: createEmptyTimer()
       };
 
       try {
@@ -643,6 +678,8 @@
 
         if (priorDateKey) {
           ensureDayRecord(merged, priorDateKey);
+          // If the session was paused on the previous day, auto-save it to that day and reset
+          autoSavePausedTimerToDay(merged, priorDateKey);
         }
         ensureDayRecord(merged, todayKey);
         applyTaskRolloverForDate(merged, todayKey, priorDateKey);
@@ -676,6 +713,8 @@
 
       if (dateChanged) {
         ensureDayRecord(state, prevKey);
+        // Auto-save and reset stopwatch on the previous day if paused at 12:00 AM
+        autoSavePausedTimerToDay(state, prevKey);
       }
       ensureDayRecord(state, nowKey);
       applyTaskRolloverForDate(state, nowKey, prevKey);
@@ -835,7 +874,7 @@
       reader.readAsText(file);
     });
 
-    // --- Sleep-Proof Stopwatch (Uses persistent Date.now() start timestamp) ---
+    // --- Sleep-Proof Stopwatch ---
     const stopwatchDisplay = document.getElementById("stopwatchDisplay");
     const stopwatchSub = document.getElementById("stopwatchSub");
     const toggleBtn = document.getElementById("toggleBtn");
@@ -879,6 +918,7 @@
       if (state.timer.isRunning) return;
       state.timer.isRunning = true;
       state.timer.startedAt = Date.now();
+      state.timer.pausedAt = null;
       ensureTickerRunning();
       saveState();
     }
@@ -888,6 +928,7 @@
       state.timer.accumulatedSeconds = getCurrentElapsedSeconds();
       state.timer.isRunning = false;
       state.timer.startedAt = null;
+      state.timer.pausedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       saveState();
     }
 
@@ -899,7 +940,7 @@
     saveSessionBtn.addEventListener("click", () => {
       checkMidnightRollover();
       const totalSessionSec = getCurrentElapsedSeconds();
-      state.timer = { isRunning: false, startedAt: null, accumulatedSeconds: 0 };
+      state.timer = createEmptyTimer();
 
       if (totalSessionSec < 1) {
         saveState();
@@ -918,11 +959,11 @@
     });
 
     discardBtn.addEventListener("click", () => {
-      state.timer = { isRunning: false, startedAt: null, accumulatedSeconds: 0 };
+      state.timer = createEmptyTimer();
       saveState();
     });
 
-    // Immediately sync clock when waking from sleep or switching back to this tab
+    // Immediately sync clock and check midnight rollover when waking from sleep or refocusing tab
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
         checkMidnightRollover();
