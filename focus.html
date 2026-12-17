@@ -436,6 +436,7 @@
       padding: 12px 0;
     }
   </style>
+  <link rel="manifest" href="./manifest.json" />
 </head>
 <body>
   <div class="container">
@@ -1191,5 +1192,12 @@
     checkMidnightRollover();
     saveState();
   </script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>
