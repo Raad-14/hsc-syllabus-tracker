@@ -3,300 +3,573 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Focus Session — Study Stopwatch &amp; Subject Checklist</title>
+  <meta name="theme-color" content="#040E09" />
+  <title>Focus Session — HSC Study Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.22);
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --border: rgba(148, 163, 184, 0.16);
+      /* Rich Solid Dark Green, Emerald & Light Green Palette (Zero Ash / Zero Translucent Gray) */
+      --bg: #040E09;
+      --surface: #071A12;
+      --surface-timer: #0A261A;
+      --surface-timer-running: #0B2B1D;
+      --surface-checklist: #0B291C;
+      --surface-nested: #06160F;
+      --surface-task: #0F3524;
+      --surface-task-hover: #13412D;
+      --surface-task-priority: #123C29;
+      --surface-btn: #0E3222;
+      --surface-btn-hover: #14442E;
+
+      /* Text Tokens */
+      --text: #ECFDF5;
+      --text-secondary: #A7F3D0;
+      --muted: #6EE7B7;
+      --muted-dim: #5E9A7E;
+      --placeholder: #5E9A7E;
+
+      /* Accents & Status */
+      --accent: #10B981;
+      --accent-hover: #059669;
+      --accent-text: #022C22;
+      --live: #34D399;
+      --live-bright: #6EE7B7;
+      --dot-idle: #4B6B5C;
+
+      /* Danger */
+      --danger: #EF4444;
+      --danger-soft: #FCA5A5;
+      --danger-tint: rgba(239, 68, 68, 0.16);
+
+      /* Borders & Highlights */
+      --border: rgba(52, 211, 153, 0.22);
+      --border-strong: rgba(52, 211, 153, 0.42);
+      --border-task: rgba(52, 211, 153, 0.18);
+      --border-nested: rgba(52, 211, 153, 0.22);
+      --inner-highlight: inset 0 1px 0 rgba(167, 243, 208, 0.14);
+      --divider: rgba(52, 211, 153, 0.16);
+
+      /* Radii & Typography */
       --radius: 16px;
+      --radius-sm: 12px;
+      --pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
+    html {
+      color-scheme: dark;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 60%);
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 82% 100%, rgba(5, 150, 105, 0.08) 0%, transparent 44%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 16px 56px;
+      padding: 20px 16px 64px;
       line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      max-width: 1120px;
+      width: 100%;
+      max-width: 1100px;
       margin: 0 auto;
     }
 
+    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      padding: 14px 20px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
     }
 
-    .brand h1 {
-      font-size: 1.5rem;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-nested);
+      border: 1px solid var(--border-nested);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--live);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.1rem;
       font-weight: 700;
       letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
     }
 
-    .brand p {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-top: 2px;
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--muted-dim);
+      line-height: 1.3;
     }
 
     .nav-actions {
       display: flex;
-      gap: 10px;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .btn {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      text-decoration: none;
+    /* Badges */
+    .badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--pill);
+      background: var(--surface-nested);
+      border: 1px solid var(--border-nested);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .prev-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--pill);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      background: var(--surface-btn);
+      color: #D1FAE5;
+      border: 1px solid var(--border);
+      padding: 8px 15px;
+      border-radius: var(--pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
     }
 
     .btn:hover {
-      background: var(--surface-2);
-      border-color: rgba(148, 163, 184, 0.35);
+      background: var(--surface-btn-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
     }
 
     .btn-sm {
-      padding: 6px 11px;
-      font-size: 0.78rem;
-      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.79rem;
     }
 
     .btn-primary {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-text);
       border-color: var(--accent);
+      font-weight: 700;
     }
 
     .btn-primary:hover {
-      background: #7dd3fc;
-      border-color: #7dd3fc;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-text);
     }
 
-    .btn-success {
-      background: var(--success);
-      color: #052e16;
-      border-color: var(--success);
+    .btn-ghost {
+      background: transparent;
+      color: #A7F3D0;
+      border-color: var(--border);
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 20px;
-      align-items: start;
+    .btn-ghost:hover {
+      background: var(--danger-tint);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: var(--danger-soft);
     }
 
-    @media (max-width: 900px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted-dim);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
     }
 
-    .stack {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
+    .icon-btn:hover {
+      background: var(--surface-btn-hover);
+      color: var(--text);
+      border-color: var(--border);
     }
 
-    .card {
-      background: rgba(30, 41, 59, 0.84);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    .icon-btn.star-active {
+      color: var(--live);
     }
 
-    .card-title {
-      font-size: 1.05rem;
-      font-weight: 600;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
+    .icon-btn.danger:hover {
+      background: var(--danger-tint);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    /* Section Label & Live Dot */
+    .section-label {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
     }
 
-    .badge {
-      font-size: 0.74rem;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--accent-glow);
-      color: var(--accent);
-      font-weight: 600;
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dot-idle);
+      flex-shrink: 0;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .prev-badge {
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      font-weight: 600;
-      white-space: nowrap;
+    .status-dot.running {
+      background: var(--live);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65);
+      animation: pulseLive 1.8s infinite;
     }
 
-    /* Stopwatch Display */
-    .stopwatch-box {
-      text-align: center;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 28px 16px;
+    @keyframes pulseLive {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    /* Persistent Horizontal Sticky Mini-Timer Strip */
+    .mini-timer-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 30;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 22px;
       margin-bottom: 18px;
+      background: var(--surface-timer);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--inner-highlight);
+      transition:
+        background 0.28s ease,
+        border-color 0.28s ease,
+        box-shadow 0.28s ease;
+    }
+
+    .mini-timer-bar.is-running {
+      background: var(--surface-timer-running);
+      border-color: var(--live);
+      box-shadow: var(--inner-highlight), 0 0 28px rgba(16, 185, 129, 0.18);
+    }
+
+    .timer-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .timer-readout-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .stopwatch-time {
-      font-size: 3.3rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
+      transition:
+        font-size 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.3s ease,
+        text-shadow 0.3s ease;
+    }
+
+    .mini-timer-bar.is-running .stopwatch-time {
+      font-size: 2.6rem;
+      color: var(--live-bright);
+      text-shadow: 0 0 18px rgba(110, 231, 183, 0.35);
     }
 
     .stopwatch-sub {
-      color: var(--muted);
-      font-size: 0.85rem;
-      margin-top: 4px;
-    }
-
-    .controls-row {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .controls-row .btn:not(.btn-sm) {
-      padding: 10px 18px;
-      font-size: 0.92rem;
-    }
-
-    input[type="text"], select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    /* Stats */
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .stat-box {
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 8px;
-      text-align: center;
-    }
-
-    .stat-val {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--accent);
+      font-size: 0.78rem;
+      color: var(--muted-dim);
       font-variant-numeric: tabular-nums;
     }
 
-    .stat-lbl {
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 2px;
+    .timer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
-    /* Subject-wise Checklist */
+    /* Segmented Studio Tabs */
+    .studio-tabs-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .studio-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--pill);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .studio-tab {
+      background: transparent;
+      color: var(--muted-dim);
+      border: none;
+      padding: 8px 20px;
+      border-radius: var(--pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .studio-tab:hover {
+      color: var(--text);
+    }
+
+    .studio-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card-checklist {
+      background: var(--surface-checklist);
+      border: 1px solid var(--border);
+      box-shadow: var(--inner-highlight);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .kpi-val {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .kpi-lbl {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 4px;
+    }
+
+    /* Inputs & Selects */
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-nested);
+      background: var(--surface-nested);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-family: var(--font-sans);
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--placeholder);
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="date"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--live);
+    }
+
+    /* Checklist Controls & Filters */
     .task-controls {
       display: grid;
-      grid-template-columns: 165px 1fr auto;
+      grid-template-columns: 1fr 170px auto auto;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
+      align-items: center;
     }
 
-    @media (max-width: 640px) {
-      .task-controls {
-        grid-template-columns: 1fr;
-      }
+    .priority-toggle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-nested);
+      background: var(--surface-nested);
+      color: var(--muted-dim);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .priority-toggle-btn.active {
+      color: var(--live);
+      border-color: var(--live);
+      background: var(--surface-task-priority);
     }
 
     .filter-row {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .filter-btn {
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.55);
-      color: var(--muted);
-      font-size: 0.76rem;
+      padding: 6px 12px;
+      border-radius: var(--pill);
+      border: 1px solid var(--border-nested);
+      background: var(--surface-nested);
+      color: var(--muted-dim);
+      font-size: 0.74rem;
       font-weight: 600;
+      font-family: var(--font-sans);
       cursor: pointer;
       transition: all 0.15s ease;
+      font-variant-numeric: tabular-nums;
     }
 
     .filter-btn:hover {
       color: var(--text);
-      border-color: rgba(148, 163, 184, 0.35);
+      border-color: var(--border-strong);
+      background: var(--surface-task);
     }
 
     .filter-btn.active {
-      background: var(--accent-glow);
-      color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
       border-color: var(--accent);
     }
 
+    /* Subject Groups & Task Rows */
     .subject-group {
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .subject-group:last-child {
@@ -307,21 +580,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      color: var(--accent);
+      color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 7px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--border);
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--divider);
     }
 
     .task-list {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
 
     .task-item {
@@ -329,16 +602,53 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 12px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-task);
+      border: 1px solid var(--border-task);
+      border-radius: var(--radius-sm);
       font-size: 0.88rem;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      touch-action: pan-y;
     }
 
-    .task-item.done span.task-text {
+    .task-item:hover {
+      background: var(--surface-task-hover);
+      border-color: var(--border-strong);
+    }
+
+    .task-item.priority {
+      background: var(--surface-task-priority);
+      border-left: 3px solid var(--live);
+    }
+
+    .task-item.done .task-text {
       text-decoration: line-through;
-      color: var(--muted);
+      color: var(--muted-dim);
+    }
+
+    .task-item.dragging {
+      opacity: 0.45;
+      border-color: var(--live);
+    }
+
+    .task-item.drag-over {
+      border-top: 2px solid var(--live-bright);
+    }
+
+    .drag-handle {
+      color: var(--muted-dim);
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      font-size: 0.95rem;
+      padding: 2px 4px;
+      line-height: 1;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
     }
 
     .task-left {
@@ -350,49 +660,216 @@
       min-width: 0;
     }
 
+    .task-left input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
     .task-text {
       overflow-wrap: anywhere;
-    }
-
-    .subject-pill {
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
       color: var(--text);
-      font-weight: 600;
-      white-space: nowrap;
     }
 
-    .icon-btn {
-      background: none;
+    .task-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Trend Chart */
+    .chart-toggle {
+      display: inline-flex;
+      background: var(--surface-nested);
+      border: 1px solid var(--border-nested);
+      border-radius: var(--pill);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .chart-toggle button {
+      background: transparent;
       border: none;
-      color: var(--muted);
+      color: var(--muted-dim);
+      padding: 5px 12px;
+      border-radius: var(--pill);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-family: var(--font-sans);
       cursor: pointer;
-      font-size: 0.95rem;
-      padding: 3px 6px;
-      border-radius: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .icon-btn:hover {
-      color: var(--danger);
-      background: rgba(239, 68, 68, 0.12);
+    .chart-toggle button.active {
+      background: var(--accent);
+      color: var(--accent-text);
     }
 
-    /* Daily Saved Sessions */
+    .chart-summary {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: var(--muted-dim);
+    }
+
+    .chart-summary strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 220px;
+      min-width: 280px;
+      padding: 10px 4px 0;
+    }
+
+    .bar-chart.range-30 {
+      gap: 4px;
+    }
+
+    .bar-col {
+      flex: 1;
+      min-width: 8px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+    }
+
+    .bar-val-lbl {
+      font-size: 0.66rem;
+      color: var(--muted-dim);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-height: 14px;
+    }
+
+    .bar-track {
+      width: 100%;
+      max-width: 34px;
+      flex: 1;
+      background: var(--surface-nested);
+      border: 1px solid rgba(52, 211, 153, 0.10);
+      border-radius: var(--pill);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: rgba(16, 185, 129, 0.55);
+      border-radius: var(--pill);
+      transition: height 0.3s ease, background 0.18s ease;
+    }
+
+    .bar-col:hover .bar-fill {
+      background: var(--accent);
+    }
+
+    .bar-col.is-today .bar-fill {
+      background: linear-gradient(180deg, var(--live-bright) 0%, var(--live) 100%);
+    }
+
+    .bar-date-lbl {
+      font-size: 0.66rem;
+      color: var(--muted-dim);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-height: 14px;
+    }
+
+    .bar-col.is-today .bar-date-lbl {
+      color: var(--live-bright);
+      font-weight: 700;
+    }
+
+    .recent-days-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .recent-day-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-nested);
+      border: 1px solid var(--border-nested);
+      border-radius: var(--radius-sm);
+    }
+
+    .recent-day-card.is-today {
+      border-color: var(--live);
+      background: var(--surface-task);
+    }
+
+    .recent-day-date {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recent-day-sub {
+      font-size: 0.72rem;
+      color: var(--muted-dim);
+      margin-top: 2px;
+    }
+
+    /* Archive & Manual Log Form */
+    .manual-log-form {
+      display: grid;
+      grid-template-columns: 140px 72px 72px 1fr auto;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-nested);
+      border: 1px solid var(--border-nested);
+      align-items: end;
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
     .day-history-list {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-height: 420px;
-      overflow-y: auto;
     }
 
     .day-block {
-      background: rgba(15, 23, 42, 0.52);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      background: var(--surface-nested);
+      border: 1px solid var(--border-nested);
+      border-radius: var(--radius-sm);
+      padding: 14px;
     }
 
     .day-header {
@@ -400,149 +877,335 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--divider);
     }
 
     .day-date {
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 700;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
 
     .log-list {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .log-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 7px 10px;
-      border-radius: 8px;
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid var(--border);
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-task);
+      border: 1px solid var(--border-task);
+      font-size: 0.84rem;
+    }
+
+    .log-meta strong {
+      font-weight: 600;
+      color: var(--text);
+      display: block;
       font-size: 0.82rem;
     }
 
+    .log-note {
+      font-size: 0.75rem;
+      color: var(--muted-dim);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .log-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .log-edit-row {
+      display: grid;
+      grid-template-columns: 64px 64px 1fr auto auto;
+      gap: 8px;
+      width: 100%;
+      align-items: center;
+    }
+
     .empty-msg {
-      color: var(--muted);
+      color: var(--muted-dim);
       font-size: 0.84rem;
       text-align: center;
-      padding: 12px 0;
+      padding: 18px 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--surface-timer);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--pill);
+      padding: 10px 18px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1000;
+      max-width: calc(100vw - 40px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.toast-success {
+      border-color: var(--live);
+    }
+
+    .toast.toast-error {
+      border-color: var(--danger);
+      color: var(--danger-soft);
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 680px) {
+      body {
+        padding: 14px 12px 56px;
+      }
+
+      .mini-timer-bar {
+        flex-wrap: wrap;
+        padding: 14px 16px;
+        gap: 12px;
+      }
+
+      .mini-timer-bar.is-running .stopwatch-time {
+        font-size: 2.3rem;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .task-controls {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .task-controls input[type="text"] {
+        grid-column: 1 / -1;
+      }
+
+      .studio-tabs {
+        width: 100%;
+      }
+
+      .studio-tab {
+        flex: 1;
+        padding: 8px 10px;
+        text-align: center;
+      }
+
+      .manual-log-form {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .manual-log-form .manual-note-field,
+      .manual-log-form .manual-submit-btn {
+        grid-column: 1 / -1;
+      }
+
+      .log-edit-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .log-edit-row input[data-edit="note"] {
+        grid-column: 1 / -1;
+      }
     }
   </style>
-  <link rel="manifest" href="./manifest.json" />
 </head>
 <body>
   <div class="container">
+    <!-- Header -->
     <header>
       <div class="brand">
-        <h1>⏱️ Focus Session</h1>
-        <p>Auto-midnight daily study log &amp; subject-wise checklist</p>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2.5 2.5"></path>
+            <path d="M9 2h6"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Focus Session</h1>
+          <p>HSC Study Tracker &amp; Subject Checklist</p>
+        </div>
       </div>
+
       <div class="nav-actions">
-        <a href="index.html" class="btn">← Syllabus Tracker</a>
-        <button id="importBtn" class="btn">⬆ Import JSON</button>
-        <button id="exportBtn" class="btn">⬇ Export JSON</button>
+        <span id="currentDayLabel" class="badge"></span>
+        <button id="importBtn" class="btn btn-sm" type="button">Import JSON</button>
+        <button id="exportBtn" class="btn btn-sm" type="button">Export JSON</button>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
       </div>
     </header>
 
-    <div class="grid">
-      <!-- Left Column: Stopwatch, Today's Study Time & Saved Daily Sessions -->
-      <div class="stack">
-        <section class="card">
-          <div class="card-title">
-            <span>Study Stopwatch</span>
-            <button id="discardBtn" class="btn btn-sm">↺ Discard</button>
-          </div>
-
-          <div class="stopwatch-box">
-            <div id="stopwatchDisplay" class="stopwatch-time">00:00:00</div>
-            <div id="stopwatchSub" class="stopwatch-sub">Total studied today: 0h 0m</div>
-          </div>
-
-          <div class="controls-row">
-            <button id="saveSessionBtn" class="btn btn-success btn-sm">✓ Save &amp; Reset</button>
-            <button id="toggleBtn" class="btn btn-primary">▶ Start</button>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-title">
-            <span>Today's Study Time</span>
-            <span id="currentDayLabel" class="badge"></span>
-          </div>
-          <div class="stats-row">
-            <div class="stat-box">
-              <div id="statHours" class="stat-val">0.0h</div>
-              <div class="stat-lbl">Hours Studied</div>
-            </div>
-            <div class="stat-box">
-              <div id="statDuration" class="stat-val">0h 0m</div>
-              <div class="stat-lbl">Exact Time</div>
-            </div>
-            <div class="stat-box">
-              <div id="statBlocks" class="stat-val">0</div>
-              <div class="stat-lbl">Saved Sessions</div>
-            </div>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-title">
-            <span>Saved Study Sessions by Day</span>
-          </div>
-          <div id="dayHistoryContainer" class="day-history-list"></div>
-        </section>
+    <!-- Persistent Horizontal Sticky Mini-Timer Strip -->
+    <section id="miniTimerBar" class="mini-timer-bar" aria-label="Study Stopwatch">
+      <div class="timer-meta">
+        <span class="section-label">
+          <span id="liveDot" class="status-dot" aria-hidden="true"></span>
+          Study Stopwatch
+        </span>
+        <div class="timer-readout-group">
+          <div id="stopwatchDisplay" class="stopwatch-time">00:00:00</div>
+          <div id="stopwatchSub" class="stopwatch-sub">Total studied today: 0h 0m</div>
+        </div>
       </div>
 
-      <!-- Right Column: Subject-wise Checklist -->
-      <div class="stack">
-        <section class="card">
-          <div class="card-title">
-            <span>Subject-Wise Checklist</span>
-            <span id="checklistCounter" class="badge">0/0 done</span>
-          </div>
-
-          <div class="task-controls">
-            <select id="taskSubjectSelect" aria-label="Select subject for checklist item">
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Higher Mathematics">Higher Mathematics</option>
-              <option value="ICT">ICT</option>
-              <option value="Biology">Biology</option>
-              <option value="Bangla">Bangla</option>
-              <option value="English">English</option>
-              <option value="General">General</option>
-            </select>
-            <input type="text" id="taskInput" placeholder="Add a topic, problem set, or revision task..." />
-            <button id="addTaskBtn" class="btn btn-primary">Add</button>
-          </div>
-
-          <div id="filterRow" class="filter-row"></div>
-          <div id="taskGroupsContainer"></div>
-        </section>
+      <div class="timer-actions">
+        <button id="toggleBtn" class="btn btn-primary btn-sm" type="button">▶ Start</button>
+        <button id="saveSessionBtn" class="btn btn-sm" type="button">✓ Save &amp; Reset</button>
+        <button id="discardBtn" class="btn btn-ghost btn-sm" type="button">↺ Discard</button>
       </div>
+    </section>
+
+    <!-- Segmented Studio Tabs -->
+    <div class="studio-tabs-wrap">
+      <nav class="studio-tabs" role="tablist" aria-label="Studio Views">
+        <button type="button" class="studio-tab active" role="tab" aria-selected="true" data-tab="session">Session</button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-tab="trend">Trend</button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-tab="archive">Archive</button>
+      </nav>
+    </div>
+
+    <!-- Session Tab -->
+    <div id="tab-session" class="tab-panel active" role="tabpanel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div id="statHours" class="kpi-val">0.0h</div>
+          <div class="kpi-lbl">Hours Studied</div>
+        </div>
+        <div class="kpi-card">
+          <div id="statDuration" class="kpi-val">0h 0m</div>
+          <div class="kpi-lbl">Exact Time</div>
+        </div>
+        <div class="kpi-card">
+          <div id="statBlocks" class="kpi-val">0</div>
+          <div class="kpi-lbl">Saved Sessions</div>
+        </div>
+      </div>
+
+      <section class="card card-checklist" aria-label="Subject-Wise Checklist">
+        <div class="card-header">
+          <span class="section-label">Subject-Wise Checklist</span>
+          <span id="checklistCounter" class="badge">0/0 done</span>
+        </div>
+
+        <div class="task-controls">
+          <input type="text" id="taskInput" placeholder="Add a topic, problem set, or revision task..." />
+          <select id="taskSubjectSelect" aria-label="Select subject">
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Higher Math">Higher Math</option>
+            <option value="Biology">Biology</option>
+            <option value="ICT">ICT</option>
+            <option value="Bangla">Bangla</option>
+            <option value="English">English</option>
+          </select>
+          <button id="newTaskPriorityBtn" class="priority-toggle-btn" type="button" title="Pin new task as priority">☆</button>
+          <button id="addTaskBtn" class="btn btn-primary" type="button">Add</button>
+        </div>
+
+        <div id="filterRow" class="filter-row"></div>
+        <div id="taskGroupsContainer"></div>
+      </section>
+    </div>
+
+    <!-- Trend Tab -->
+    <div id="tab-trend" class="tab-panel" role="tabpanel">
+      <section class="card" aria-label="Study Trend Chart">
+        <div class="card-header">
+          <span class="section-label">Study Trend</span>
+          <div class="chart-toggle" role="group" aria-label="Chart range">
+            <button type="button" id="chart7Btn" class="active">7 Days</button>
+            <button type="button" id="chart30Btn">30 Days</button>
+          </div>
+        </div>
+        <div class="chart-summary">
+          <span>Total: <strong id="chartTotalLbl">0h 0m</strong></span>
+          <span>Daily Avg: <strong id="chartAvgLbl">0h 0m</strong></span>
+        </div>
+        <div class="chart-wrap">
+          <div id="barChart" class="bar-chart"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Recent Days Summary">
+        <div class="card-header">
+          <span class="section-label">Recent Days Summary</span>
+        </div>
+        <div id="recentDaysSummary" class="recent-days-grid"></div>
+      </section>
+    </div>
+
+    <!-- Archive Tab -->
+    <div id="tab-archive" class="tab-panel" role="tabpanel">
+      <section class="card" aria-label="Saved Study Sessions Archive">
+        <div class="card-header">
+          <span class="section-label">Saved Study Sessions by Day</span>
+          <button id="toggleManualFormBtn" class="btn btn-sm" type="button">+ Add Log</button>
+        </div>
+
+        <form id="manualLogForm" class="manual-log-form" style="display:none;">
+          <div>
+            <label class="field-lbl" for="manualDate">Date</label>
+            <input type="date" id="manualDate" required />
+          </div>
+          <div>
+            <label class="field-lbl" for="manualHours">Hours</label>
+            <input type="number" id="manualHours" min="0" max="24" value="0" />
+          </div>
+          <div>
+            <label class="field-lbl" for="manualMins">Minutes</label>
+            <input type="number" id="manualMins" min="0" max="59" value="30" />
+          </div>
+          <div class="manual-note-field">
+            <label class="field-lbl" for="manualNote">Subject / Note (Optional)</label>
+            <input type="text" id="manualNote" placeholder="e.g., Physics Ch-3 revision" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm manual-submit-btn">Save</button>
+        </form>
+
+        <div id="dayHistoryContainer" class="day-history-list"></div>
+      </section>
     </div>
   </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     const STORAGE_KEY = "hsc_focus_daily_archive_v1";
     const SUBJECTS = [
       "Physics",
       "Chemistry",
-      "Higher Mathematics",
-      "ICT",
+      "Higher Math",
       "Biology",
+      "ICT",
       "Bangla",
-      "English",
-      "General"
+      "English"
     ];
 
     function getLocalDateKey(dateObj = new Date()) {
@@ -552,7 +1215,37 @@
       return `${y}-${m}-${d}`;
     }
 
-    function createEmptyDayRecord(dateKey) {
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function formatHMS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function formatHM(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return `${h}h ${m}m`;
+    }
+
+    function normalizeSubject(subj) {
+      if (subj === "Higher Mathematics") return "Higher Math";
+      return SUBJECTS.includes(subj) ? subj : "Physics";
+    }
+
+    function createEmptyDay(dateKey) {
       return {
         date: dateKey,
         totalSeconds: 0,
@@ -563,100 +1256,102 @@
 
     function createEmptyTimer() {
       return {
-        isRunning: false,
+        running: false,
         startedAt: null,
-        accumulatedSeconds: 0,
-        pausedAt: null
+        accumulatedMs: 0,
+        sessionStartDate: null
       };
     }
 
-    function normalizeTimerState(rawTimer) {
-      if (!rawTimer || typeof rawTimer !== "object") {
-        return createEmptyTimer();
-      }
-      const acc = Math.max(0, Math.floor(Number(rawTimer.accumulatedSeconds) || 0));
-      const startedAt = Number(rawTimer.startedAt);
-      const isRunning = Boolean(rawTimer.isRunning && Number.isFinite(startedAt) && startedAt > 0);
-      const pausedAt = !isRunning && typeof rawTimer.pausedAt === "string" && rawTimer.pausedAt.trim()
-        ? rawTimer.pausedAt.trim()
-        : null;
+    function normalizeTimer(raw) {
+      if (!raw || typeof raw !== "object") return createEmptyTimer();
+      const accMs = Number.isFinite(Number(raw.accumulatedMs))
+        ? Math.max(0, Number(raw.accumulatedMs))
+        : Math.max(0, (Number(raw.accumulatedSeconds) || 0) * 1000);
+      const startedAt = Number(raw.startedAt);
+      const running = Boolean((raw.running ?? raw.isRunning) && Number.isFinite(startedAt) && startedAt > 0);
       return {
-        isRunning,
-        startedAt: isRunning ? startedAt : null,
-        accumulatedSeconds: acc,
-        pausedAt
+        running,
+        startedAt: running ? startedAt : null,
+        accumulatedMs: accMs,
+        sessionStartDate: typeof raw.sessionStartDate === "string" ? raw.sessionStartDate : null
       };
     }
 
-    function autoSavePausedTimerToDay(targetState, dateKey) {
-      const t = targetState.timer;
-      if (!t || t.isRunning || t.accumulatedSeconds < 1) return false;
-
-      const sec = Math.floor(t.accumulatedSeconds);
-      const rec = ensureDayRecord(targetState, dateKey);
-      rec.totalSeconds += sec;
-      rec.sessionsCount += 1;
-
-      const timeLabel = t.pausedAt
-        ? `Paused ${t.pausedAt} (Auto-saved at 12:00 AM)`
-        : "Auto-saved at 12:00 AM";
-
-      rec.logs.unshift({
-        seconds: sec,
-        time: timeLabel
-      });
-
-      targetState.timer = createEmptyTimer();
-      return true;
-    }
-
-    let currentDateKey = getLocalDateKey();
-    let state = loadState();
-    let activeFilter = "All";
-    let tickIntervalId = null;
-
-    function ensureDayRecord(targetState, dateKey) {
+    function ensureDay(targetState, dateKey) {
       if (!targetState.days[dateKey]) {
-        targetState.days[dateKey] = createEmptyDayRecord(dateKey);
+        targetState.days[dateKey] = createEmptyDay(dateKey);
       }
       return targetState.days[dateKey];
     }
 
-    function applyTaskRolloverForDate(targetState, referenceDateKey, fallbackPriorDateKey = null) {
-      const updatedTasks = [];
-      (targetState.tasks || []).forEach((task) => {
-        if (!task || typeof task !== "object") return;
-        const taskDate = typeof task.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dateKey)
-          ? task.dateKey
-          : (fallbackPriorDateKey || referenceDateKey);
+    function recalcDay(rec) {
+      if (!Array.isArray(rec.logs)) rec.logs = [];
+      rec.totalSeconds = rec.logs.reduce((sum, item) => sum + Math.max(0, Math.floor(Number(item.seconds) || 0)), 0);
+      rec.sessionsCount = rec.logs.length;
+    }
 
-        const isFromPriorDay = taskDate < referenceDateKey || Boolean(task.previousDay && taskDate <= referenceDateKey);
-
-        if (isFromPriorDay) {
-          if (task.done) return;
-          updatedTasks.push({
-            ...task,
-            dateKey: taskDate,
-            previousDay: true
-          });
-        } else {
-          updatedTasks.push({
-            ...task,
-            dateKey: taskDate,
-            previousDay: Boolean(task.previousDay)
-          });
-        }
+    function autoSavePausedTimer(targetState, dateKey) {
+      const t = targetState.timer;
+      if (!t || t.running || t.accumulatedMs < 1000) return false;
+      const sec = Math.floor(t.accumulatedMs / 1000);
+      const rec = ensureDay(targetState, dateKey);
+      rec.logs.unshift({
+        seconds: sec,
+        time: "Auto-saved at midnight rollover"
       });
-      targetState.tasks = updatedTasks;
+      recalcDay(rec);
+      targetState.timer = createEmptyTimer();
+      return true;
+    }
+
+    function rolloverTasks(targetState, todayKey, priorKey) {
+      const next = [];
+      (targetState.tasks || []).forEach((task) => {
+        if (!task || typeof task !== "object" || typeof task.text !== "string" || !task.text.trim()) return;
+        const tDate = typeof task.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dateKey)
+          ? task.dateKey
+          : (priorKey || todayKey);
+        const isPrev = tDate < todayKey || Boolean(task.fromPreviousDay || task.previousDay);
+        if (isPrev && task.done) return;
+        next.push({
+          id: task.id ?? (Date.now() + Math.random()),
+          subject: normalizeSubject(task.subject),
+          text: task.text.trim(),
+          done: Boolean(task.done),
+          priority: Boolean(task.priority),
+          dateKey: tDate,
+          fromPreviousDay: tDate < todayKey ? true : Boolean(task.fromPreviousDay || task.previousDay)
+        });
+      });
+      targetState.tasks = next;
+    }
+
+    let currentDateKey = getLocalDateKey();
+    let activeFilter = "All";
+    let chartRange = 7;
+    let newTaskPriority = false;
+    let editingLog = null;
+    let draggedTaskId = null;
+    let touchDragSourceId = null;
+    let tickInterval = null;
+    let toastTimer = null;
+
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast show toast-${type}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("show");
+      }, 3000);
     }
 
     function loadState() {
       const todayKey = getLocalDateKey();
       const base = {
-        activeDate: todayKey,
-        days: {
-          [todayKey]: createEmptyDayRecord(todayKey)
-        },
+        lastActiveDate: todayKey,
+        days: { [todayKey]: createEmptyDay(todayKey) },
         tasks: [],
         timer: createEmptyTimer()
       };
@@ -665,366 +1360,103 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return base;
         const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return base;
 
-        const priorDateKey = parsed.activeDate && parsed.activeDate < todayKey
-          ? parsed.activeDate
-          : null;
+        const priorKey = (parsed.lastActiveDate || parsed.activeDate || "");
+        const hasPrior = /^\d{4}-\d{2}-\d{2}$/.test(priorKey) && priorKey < todayKey;
 
         const merged = {
-          activeDate: todayKey,
+          lastActiveDate: todayKey,
           days: parsed.days && typeof parsed.days === "object" ? parsed.days : {},
           tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-          timer: normalizeTimerState(parsed.timer)
+          timer: normalizeTimer(parsed.timer)
         };
 
-        if (priorDateKey) {
-          ensureDayRecord(merged, priorDateKey);
-          // If the session was paused on the previous day, auto-save it to that day and reset
-          autoSavePausedTimerToDay(merged, priorDateKey);
-        }
-        ensureDayRecord(merged, todayKey);
-        applyTaskRolloverForDate(merged, todayKey, priorDateKey);
+        Object.keys(merged.days).forEach((k) => {
+          if (!merged.days[k] || typeof merged.days[k] !== "object") {
+            delete merged.days[k];
+          } else {
+            recalcDay(merged.days[k]);
+          }
+        });
 
+        if (hasPrior) {
+          autoSavePausedTimer(merged, priorKey);
+        }
+        ensureDay(merged, todayKey);
+        rolloverTasks(merged, todayKey, hasPrior ? priorKey : null);
         return merged;
-      } catch (e) {
+      } catch (err) {
         return base;
       }
     }
 
-    function getCurrentElapsedSeconds() {
+    let state = loadState();
+
+    function getElapsedMs() {
       const t = state.timer;
-      if (!t.isRunning || !t.startedAt) {
-        return t.accumulatedSeconds;
+      if (!t.running || !t.startedAt) return t.accumulatedMs;
+      return t.accumulatedMs + Math.max(0, Date.now() - t.startedAt);
+    }
+
+    function saveState(shouldRender = true) {
+      ensureDay(state, currentDateKey);
+      state.lastActiveDate = currentDateKey;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast("Storage full — please export a JSON backup.", "error");
       }
-      const liveDelta = Math.max(0, Math.floor((Date.now() - t.startedAt) / 1000));
-      return t.accumulatedSeconds + liveDelta;
+      if (shouldRender) renderAll();
     }
 
     function checkMidnightRollover() {
       const nowKey = getLocalDateKey();
+      if (nowKey === currentDateKey) return false;
       const prevKey = currentDateKey;
-      const dateChanged = nowKey !== prevKey;
-
-      const hasStaleTasks = (state.tasks || []).some((t) => {
-        const tDate = t && t.dateKey ? t.dateKey : prevKey;
-        return tDate < nowKey && (t.done || !t.previousDay);
-      });
-
-      if (!dateChanged && !hasStaleTasks) return false;
-
-      if (dateChanged) {
-        ensureDayRecord(state, prevKey);
-        // Auto-save and reset stopwatch on the previous day if paused at 12:00 AM
-        autoSavePausedTimerToDay(state, prevKey);
-      }
-      ensureDayRecord(state, nowKey);
-      applyTaskRolloverForDate(state, nowKey, prevKey);
-
+      autoSavePausedTimer(state, prevKey);
+      ensureDay(state, nowKey);
+      rolloverTasks(state, nowKey, prevKey);
       currentDateKey = nowKey;
-      state.activeDate = nowKey;
-      saveState();
+      saveState(true);
       return true;
     }
 
-    function saveState() {
-      ensureDayRecord(state, currentDateKey);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderAll();
-    }
-
-    // --- Import JSON ---
-    function normalizeImportedLogs(logsArr) {
-      if (!Array.isArray(logsArr)) return [];
-      return logsArr
-        .map((entry) => {
-          if (!entry || typeof entry !== "object") return null;
-          let sec = Number(entry.seconds);
-          if (!Number.isFinite(sec) || sec <= 0) {
-            const mins = Number(entry.minutes);
-            sec = Number.isFinite(mins) && mins > 0 ? Math.round(mins * 60) : 0;
-          }
-          if (sec <= 0) return null;
-          return {
-            seconds: Math.round(sec),
-            time: typeof entry.time === "string" && entry.time.trim()
-              ? entry.time.trim()
-              : "Imported"
-          };
-        })
-        .filter(Boolean);
-    }
-
-    function mergeImportedDayData(dateKey, incomingSec, incomingCount, incomingLogs) {
-      const rec = ensureDayRecord(state, dateKey);
-      const normLogs = normalizeImportedLogs(incomingLogs);
-      const logsSum = normLogs.reduce((acc, item) => acc + item.seconds, 0);
-      const safeSec = Math.max(0, Math.round(Number(incomingSec) || 0), logsSum);
-
-      rec.totalSeconds += safeSec;
-      const derivedCount = normLogs.length > 0
-        ? normLogs.length
-        : (safeSec > 0 ? 1 : 0);
-      rec.sessionsCount += Math.max(0, Math.round(Number(incomingCount) || 0), derivedCount);
-
-      if (normLogs.length > 0) {
-        rec.logs = [...normLogs, ...rec.logs];
-      }
-    }
-
-    function importJsonPayload(data) {
-      if (!data || typeof data !== "object") {
-        throw new Error("Invalid JSON structure.");
-      }
-
-      const nowKey = getLocalDateKey();
-      let importedDaysCount = 0;
-      let importedTasksCount = 0;
-
-      if (data.days && typeof data.days === "object") {
-        Object.keys(data.days).forEach((dKey) => {
-          const dayObj = data.days[dKey] || {};
-          const sec = dayObj.totalSeconds ?? dayObj.totalSecondsToday ?? 0;
-          const cnt = dayObj.sessionsCount ?? 0;
-          mergeImportedDayData(dKey, sec, cnt, dayObj.logs);
-          importedDaysCount += 1;
-        });
-      }
-
-      const hasFlatFields =
-        "totalSecondsToday" in data ||
-        "minutes" in data ||
-        "sessions" in data ||
-        "sessionsCount" in data ||
-        Array.isArray(data.logs);
-
-      if (hasFlatFields) {
-        const targetDate = (typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date.trim()))
-          ? data.date.trim()
-          : nowKey;
-
-        let flatSeconds = Number(data.totalSecondsToday);
-        if (!Number.isFinite(flatSeconds) || flatSeconds <= 0) {
-          const mins = Number(data.minutes);
-          flatSeconds = Number.isFinite(mins) && mins > 0 ? Math.round(mins * 60) : 0;
-        }
-
-        const flatCount = Number(data.sessionsCount ?? data.sessions ?? 0) || 0;
-        mergeImportedDayData(targetDate, flatSeconds, flatCount, data.logs);
-        importedDaysCount += 1;
-      }
-
-      if (Array.isArray(data.tasks)) {
-        const sourceDate = (typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date.trim()))
-          ? data.date.trim()
-          : (typeof data.activeDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.activeDate.trim())
-            ? data.activeDate.trim()
-            : nowKey);
-
-        data.tasks.forEach((t) => {
-          if (!t || typeof t.text !== "string" || !t.text.trim()) return;
-          const subj = SUBJECTS.includes(t.subject) ? t.subject : "General";
-          const taskDate = typeof t.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.dateKey)
-            ? t.dateKey
-            : sourceDate;
-          const isFromPriorDay = taskDate < nowKey;
-          const isDone = Boolean(t.done);
-
-          if (isFromPriorDay && isDone) return;
-
-          const exists = state.tasks.some(
-            (existing) => existing.subject === subj && existing.text.trim() === t.text.trim()
-          );
-          if (!exists) {
-            state.tasks.push({
-              id: Date.now() + Math.random(),
-              subject: subj,
-              text: t.text.trim(),
-              done: isDone,
-              dateKey: taskDate,
-              previousDay: isFromPriorDay || Boolean(t.previousDay)
-            });
-            importedTasksCount += 1;
-          }
-        });
-      }
-
-      saveState();
-      alert(`Imported ${importedDaysCount} day record(s) and ${importedTasksCount} checklist item(s).`);
-    }
-
-    const importBtn = document.getElementById("importBtn");
-    const importFileInput = document.getElementById("importFileInput");
-
-    importBtn.addEventListener("click", () => {
-      importFileInput.value = "";
-      importFileInput.click();
-    });
-
-    importFileInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || ""));
-          importJsonPayload(parsed);
-        } catch (err) {
-          alert("Could not import file: please select a valid JSON export file.");
-        }
-      };
-      reader.readAsText(file);
-    });
-
-    // --- Sleep-Proof Stopwatch ---
-    const stopwatchDisplay = document.getElementById("stopwatchDisplay");
-    const stopwatchSub = document.getElementById("stopwatchSub");
-    const toggleBtn = document.getElementById("toggleBtn");
-    const saveSessionBtn = document.getElementById("saveSessionBtn");
-    const discardBtn = document.getElementById("discardBtn");
-
-    function formatHMS(sec) {
-      const hrs = Math.floor(sec / 3600);
-      const mins = Math.floor((sec % 3600) / 60);
-      const remSec = sec % 60;
-      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
-    }
-
-    function formatHM(sec) {
-      const hrs = Math.floor(sec / 3600);
-      const mins = Math.floor((sec % 3600) / 60);
-      return `${hrs}h ${mins}m`;
-    }
-
     function updateStopwatchUI() {
-      const currentSec = getCurrentElapsedSeconds();
-      const todayRec = ensureDayRecord(state, currentDateKey);
-      stopwatchDisplay.textContent = formatHMS(currentSec);
-      stopwatchSub.textContent = `Total studied today (${currentDateKey}): ${formatHM(todayRec.totalSeconds)}`;
-      toggleBtn.textContent = state.timer.isRunning ? "⏸ Pause" : "▶ Start";
-      document.title = state.timer.isRunning
-        ? `${formatHMS(currentSec)} — Studying`
-        : "Focus Session — Study Stopwatch";
+      const elapsedSec = Math.floor(getElapsedMs() / 1000);
+      const todayRec = ensureDay(state, currentDateKey);
+      const isRunning = Boolean(state.timer.running);
+
+      document.getElementById("stopwatchDisplay").textContent = formatHMS(elapsedSec);
+      document.getElementById("stopwatchSub").textContent = `Total studied today: ${formatHM(todayRec.totalSeconds)}`;
+      document.getElementById("miniTimerBar").classList.toggle("is-running", isRunning);
+      document.getElementById("liveDot").classList.toggle("running", isRunning);
+      document.getElementById("toggleBtn").textContent = isRunning ? "⏸ Pause" : "▶ Start";
+      document.title = isRunning ? `${formatHMS(elapsedSec)} — Focus Session` : "Focus Session — HSC Study Tracker";
     }
 
-    function ensureTickerRunning() {
-      if (tickIntervalId) return;
-      tickIntervalId = setInterval(() => {
-        checkMidnightRollover();
-        updateStopwatchUI();
-      }, 250);
-    }
-
-    function startStopwatch() {
-      checkMidnightRollover();
-      if (state.timer.isRunning) return;
-      state.timer.isRunning = true;
-      state.timer.startedAt = Date.now();
-      state.timer.pausedAt = null;
-      ensureTickerRunning();
-      saveState();
-    }
-
-    function pauseStopwatch() {
-      if (!state.timer.isRunning) return;
-      state.timer.accumulatedSeconds = getCurrentElapsedSeconds();
-      state.timer.isRunning = false;
-      state.timer.startedAt = null;
-      state.timer.pausedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      saveState();
-    }
-
-    toggleBtn.addEventListener("click", () => {
-      if (state.timer.isRunning) pauseStopwatch();
-      else startStopwatch();
-    });
-
-    saveSessionBtn.addEventListener("click", () => {
-      checkMidnightRollover();
-      const totalSessionSec = getCurrentElapsedSeconds();
-      state.timer = createEmptyTimer();
-
-      if (totalSessionSec < 1) {
-        saveState();
-        return;
-      }
-
-      const todayRec = ensureDayRecord(state, currentDateKey);
-      todayRec.totalSeconds += totalSessionSec;
-      todayRec.sessionsCount += 1;
-      todayRec.logs.unshift({
-        seconds: totalSessionSec,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      });
-
-      saveState();
-    });
-
-    discardBtn.addEventListener("click", () => {
-      state.timer = createEmptyTimer();
-      saveState();
-    });
-
-    // Immediately sync clock and check midnight rollover when waking from sleep or refocusing tab
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        checkMidnightRollover();
-        updateStopwatchUI();
-      }
-    });
-
-    window.addEventListener("focus", () => {
-      checkMidnightRollover();
+    function renderStats() {
+      const todayRec = ensureDay(state, currentDateKey);
+      document.getElementById("currentDayLabel").textContent = currentDateKey;
+      document.getElementById("statHours").textContent = `${(todayRec.totalSeconds / 3600).toFixed(1)}h`;
+      document.getElementById("statDuration").textContent = formatHM(todayRec.totalSeconds);
+      document.getElementById("statBlocks").textContent = String(todayRec.sessionsCount);
       updateStopwatchUI();
-    });
-
-    // --- Subject-wise Checklist ---
-    const taskSubjectSelect = document.getElementById("taskSubjectSelect");
-    const taskInput = document.getElementById("taskInput");
-    const addTaskBtn = document.getElementById("addTaskBtn");
-    const filterRow = document.getElementById("filterRow");
-    const taskGroupsContainer = document.getElementById("taskGroupsContainer");
-    const checklistCounter = document.getElementById("checklistCounter");
-
-    function addTask() {
-      checkMidnightRollover();
-      const text = taskInput.value.trim();
-      const subject = taskSubjectSelect.value;
-      if (!text) return;
-
-      state.tasks.push({
-        id: Date.now() + Math.random(),
-        subject,
-        text,
-        done: false,
-        dateKey: currentDateKey,
-        previousDay: false
-      });
-      taskInput.value = "";
-      saveState();
     }
-
-    addTaskBtn.addEventListener("click", addTask);
-    taskInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") addTask();
-    });
 
     function renderFilterButtons() {
-      const filters = ["All", ...SUBJECTS];
+      const filterRow = document.getElementById("filterRow");
       filterRow.innerHTML = "";
-
-      filters.forEach((filter) => {
-        const count = filter === "All"
+      ["All", ...SUBJECTS].forEach((subj) => {
+        const count = subj === "All"
           ? state.tasks.length
-          : state.tasks.filter((t) => t.subject === filter).length;
-
-        if (filter !== "All" && count === 0 && activeFilter !== filter) return;
-
+          : state.tasks.filter((t) => t.subject === subj).length;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `filter-btn ${activeFilter === filter ? "active" : ""}`;
-        btn.textContent = `${filter} (${count})`;
+        btn.className = `filter-btn ${activeFilter === subj ? "active" : ""}`;
+        btn.textContent = `${subj} (${count})`;
         btn.addEventListener("click", () => {
-          activeFilter = filter;
+          activeFilter = subj;
           renderFilterButtons();
           renderTasks();
         });
@@ -1032,68 +1464,155 @@
       });
     }
 
-    function renderTasks() {
-      const doneTotal = state.tasks.filter((t) => t.done).length;
-      checklistCounter.textContent = `${doneTotal}/${state.tasks.length} done`;
+    function reorderTaskBefore(sourceId, targetId) {
+      if (sourceId === targetId) return;
+      const fromIdx = state.tasks.findIndex((t) => t.id === sourceId);
+      const toIdx = state.tasks.findIndex((t) => t.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const sourceTask = state.tasks[fromIdx];
+      const targetTask = state.tasks[toIdx];
+      if (sourceTask.subject !== targetTask.subject) return;
+      sourceTask.priority = Boolean(targetTask.priority);
+      const [moved] = state.tasks.splice(fromIdx, 1);
+      const newToIdx = state.tasks.findIndex((t) => t.id === targetId);
+      state.tasks.splice(newToIdx, 0, moved);
+      saveState(true);
+    }
 
-      const filteredTasks = activeFilter === "All"
+    function renderTasks() {
+      const container = document.getElementById("taskGroupsContainer");
+      const doneTotal = state.tasks.filter((t) => t.done).length;
+      document.getElementById("checklistCounter").textContent = `${doneTotal}/${state.tasks.length} done`;
+
+      const filtered = activeFilter === "All"
         ? state.tasks
         : state.tasks.filter((t) => t.subject === activeFilter);
 
-      taskGroupsContainer.innerHTML = "";
-
-      if (filteredTasks.length === 0) {
-        taskGroupsContainer.innerHTML = `<div class="empty-msg">No checklist items for "${escapeHtml(activeFilter)}".</div>`;
+      container.innerHTML = "";
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-msg">${activeFilter === "All"
+          ? "No tasks yet. Add a topic, chapter, or revision goal above."
+          : `No tasks for ${escapeHtml(activeFilter)}.`}</div>`;
         return;
       }
 
-      const subjectsToShow = activeFilter === "All"
-        ? SUBJECTS.filter((subj) => filteredTasks.some((t) => t.subject === subj))
+      const groups = activeFilter === "All"
+        ? SUBJECTS.filter((s) => filtered.some((t) => t.subject === s))
         : [activeFilter];
 
-      subjectsToShow.forEach((subj) => {
-        const items = filteredTasks.filter((t) => t.subject === subj);
-        if (items.length === 0) return;
+      groups.forEach((subj) => {
+        const rawItems = filtered.filter((t) => t.subject === subj);
+        const items = [
+          ...rawItems.filter((t) => t.priority),
+          ...rawItems.filter((t) => !t.priority)
+        ];
+        const doneCount = items.filter((t) => t.done).length;
 
-        const doneInSubj = items.filter((t) => t.done).length;
         const groupDiv = document.createElement("div");
         groupDiv.className = "subject-group";
 
         const headerDiv = document.createElement("div");
         headerDiv.className = "subject-group-header";
-        headerDiv.innerHTML = `
-          <span>${escapeHtml(subj)}</span>
-          <span>${doneInSubj}/${items.length}</span>
-        `;
+        headerDiv.innerHTML = `<span>${escapeHtml(subj)}</span><span>${doneCount}/${items.length}</span>`;
 
         const ul = document.createElement("ul");
         ul.className = "task-list";
 
         items.forEach((task) => {
           const li = document.createElement("li");
-          li.className = `task-item ${task.done ? "done" : ""}`;
-          const prevTag = task.previousDay
-            ? `<span class="prev-badge">Previous Day</span>`
-            : "";
+          li.className = `task-item${task.done ? " done" : ""}${task.priority ? " priority" : ""}`;
+          li.draggable = true;
+          li.dataset.taskId = String(task.id);
+
+          const prevTag = task.fromPreviousDay ? `<span class="prev-badge">Previous Day</span>` : "";
 
           li.innerHTML = `
+            <span class="drag-handle" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span>
             <label class="task-left">
               <input type="checkbox" ${task.done ? "checked" : ""} />
               <span class="task-text">${escapeHtml(task.text)}</span>
             </label>
             ${prevTag}
-            <span class="subject-pill">${escapeHtml(task.subject)}</span>
-            <button class="icon-btn" title="Delete">✕</button>
+            <div class="task-actions">
+              <button class="icon-btn ${task.priority ? "star-active" : ""}" data-action="star" type="button" title="Toggle priority">${task.priority ? "★" : "☆"}</button>
+              <button class="icon-btn danger" data-action="delete" type="button" title="Delete task">✕</button>
+            </div>
           `;
 
-          li.querySelector("input").addEventListener("change", () => {
+          li.querySelector('input[type="checkbox"]').addEventListener("change", () => {
             task.done = !task.done;
-            saveState();
+            saveState(true);
           });
 
-          li.querySelector(".icon-btn").addEventListener("click", () => {
+          li.querySelector('[data-action="star"]').addEventListener("click", () => {
+            task.priority = !task.priority;
+            saveState(true);
+          });
+
+          li.querySelector('[data-action="delete"]').addEventListener("click", () => {
             state.tasks = state.tasks.filter((t) => t.id !== task.id);
-            saveState();
+            saveState(true);
+          });
+
+          // HTML5 Drag & Drop
+          li.addEventListener("dragstart", (e) => {
+            draggedTaskId = task.id;
+            li.classList.add("dragging");
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+          });
+
+          li.addEventListener("dragend", () => {
+            draggedTaskId = null;
+            li.classList.remove("dragging");
+            ul.querySelectorAll(".drag-over").forEach((el) => el.classList.remove("drag-over"));
+          });
+
+          li.addEventListener("dragover", (e) => {
+            if (draggedTaskId === null || draggedTaskId === task.id) return;
+            e.preventDefault();
+            li.classList.add("drag-over");
+          });
+
+          li.addEventListener("dragleave", () => {
+            li.classList.remove("drag-over");
+          });
+
+          li.addEventListener("drop", (e) => {
+            e.preventDefault();
+            li.classList.remove("drag-over");
+            if (draggedTaskId !== null) reorderTaskBefore(draggedTaskId, task.id);
+          });
+
+          // Touch / Pointer Drag Reordering via handle
+          const handle = li.querySelector(".drag-handle");
+          handle.addEventListener("touchstart", () => {
+            touchDragSourceId = task.id;
+            li.classList.add("dragging");
+          }, { passive: true });
+
+          handle.addEventListener("touchmove", (e) => {
+            if (touchDragSourceId === null) return;
+            const touch = e.touches[0];
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetLi = elUnder ? elUnder.closest(".task-item") : null;
+            ul.querySelectorAll(".drag-over").forEach((el) => el.classList.remove("drag-over"));
+            if (targetLi && targetLi !== li && ul.contains(targetLi)) {
+              targetLi.classList.add("drag-over");
+            }
+          }, { passive: true });
+
+          handle.addEventListener("touchend", (e) => {
+            if (touchDragSourceId === null) return;
+            const touch = e.changedTouches[0];
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetLi = elUnder ? elUnder.closest(".task-item") : null;
+            li.classList.remove("dragging");
+            ul.querySelectorAll(".drag-over").forEach((el) => el.classList.remove("drag-over"));
+            if (targetLi && targetLi.dataset.taskId) {
+              const targetId = state.tasks.find((t) => String(t.id) === targetLi.dataset.taskId)?.id;
+              if (targetId !== undefined) reorderTaskBefore(touchDragSourceId, targetId);
+            }
+            touchDragSourceId = null;
           });
 
           ul.appendChild(li);
@@ -1101,19 +1620,72 @@
 
         groupDiv.appendChild(headerDiv);
         groupDiv.appendChild(ul);
-        taskGroupsContainer.appendChild(groupDiv);
+        container.appendChild(groupDiv);
       });
     }
 
-    // --- Today's Stats & Day-by-Day Archive ---
-    function renderStats() {
-      const todayRec = ensureDayRecord(state, currentDateKey);
-      const hoursDecimal = (todayRec.totalSeconds / 3600).toFixed(1);
-      document.getElementById("currentDayLabel").textContent = currentDateKey;
-      document.getElementById("statHours").textContent = `${hoursDecimal}h`;
-      document.getElementById("statDuration").textContent = formatHM(todayRec.totalSeconds);
-      document.getElementById("statBlocks").textContent = todayRec.sessionsCount;
-      updateStopwatchUI();
+    function renderChart() {
+      const barChart = document.getElementById("barChart");
+      barChart.className = `bar-chart range-${chartRange}`;
+      barChart.innerHTML = "";
+
+      const base = new Date();
+      const series = [];
+      for (let i = chartRange - 1; i >= 0; i--) {
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+        const key = getLocalDateKey(d);
+        const sec = state.days[key] ? Math.max(0, Number(state.days[key].totalSeconds) || 0) : 0;
+        const lbl = chartRange === 7 ? d.toLocaleDateString([], { weekday: "short" }) : String(d.getDate());
+        series.push({ key, sec, lbl, isToday: key === currentDateKey });
+      }
+
+      const maxSec = Math.max(3600, ...series.map((x) => x.sec));
+      const totalSec = series.reduce((sum, x) => sum + x.sec, 0);
+      const avgSec = Math.round(totalSec / chartRange);
+
+      document.getElementById("chartTotalLbl").textContent = formatHM(totalSec);
+      document.getElementById("chartAvgLbl").textContent = formatHM(avgSec);
+
+      series.forEach((item, idx) => {
+        const pct = item.sec > 0 ? Math.max(6, Math.round((item.sec / maxSec) * 100)) : 0;
+        const col = document.createElement("div");
+        col.className = `bar-col${item.isToday ? " is-today" : ""}`;
+        col.title = `${item.key}: ${formatHM(item.sec)}`;
+
+        const showTop = chartRange === 7 && item.sec > 0;
+        const showBottom = chartRange === 7 || item.isToday || idx % 5 === 0;
+
+        col.innerHTML = `
+          <span class="bar-val-lbl">${showTop ? `${(item.sec / 3600).toFixed(1)}h` : ""}</span>
+          <div class="bar-track">
+            <div class="bar-fill" style="height:${pct}%"></div>
+          </div>
+          <span class="bar-date-lbl">${showBottom ? escapeHtml(item.lbl) : ""}</span>
+        `;
+        barChart.appendChild(col);
+      });
+
+      const summaryEl = document.getElementById("recentDaysSummary");
+      summaryEl.innerHTML = "";
+      const sortedDates = Object.keys(state.days).sort((a, b) => b.localeCompare(a)).slice(0, 8);
+      if (sortedDates.length === 0) {
+        summaryEl.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">No recorded days yet.</div>`;
+        return;
+      }
+
+      sortedDates.forEach((dateKey) => {
+        const rec = ensureDay(state, dateKey);
+        const card = document.createElement("div");
+        card.className = `recent-day-card${dateKey === currentDateKey ? " is-today" : ""}`;
+        card.innerHTML = `
+          <div>
+            <div class="recent-day-date">${escapeHtml(dateKey)}${dateKey === currentDateKey ? " (Today)" : ""}</div>
+            <div class="recent-day-sub">${rec.sessionsCount} session${rec.sessionsCount === 1 ? "" : "s"}</div>
+          </div>
+          <span class="badge">${formatHM(rec.totalSeconds)}</span>
+        `;
+        summaryEl.appendChild(card);
+      });
     }
 
     function renderDayHistory() {
@@ -1122,41 +1694,97 @@
 
       const sortedDates = Object.keys(state.days).sort((a, b) => b.localeCompare(a));
       if (sortedDates.length === 0) {
-        container.innerHTML = `<div class="empty-msg">No saved days yet.</div>`;
+        container.innerHTML = `<div class="empty-msg">No saved sessions yet.</div>`;
         return;
       }
 
       sortedDates.forEach((dateKey) => {
-        const rec = ensureDayRecord(state, dateKey);
+        const rec = ensureDay(state, dateKey);
         const dayDiv = document.createElement("div");
         dayDiv.className = "day-block";
-
-        const titleSuffix = dateKey === currentDateKey ? " (Today)" : "";
-        const hoursText = `${(rec.totalSeconds / 3600).toFixed(1)}h (${formatHM(rec.totalSeconds)})`;
-
-        let logsHtml = "";
-        if (!rec.logs || rec.logs.length === 0) {
-          logsHtml = `<li class="empty-msg" style="padding:6px 0;">0h 0m recorded</li>`;
-        } else {
-          logsHtml = rec.logs.map((entry) => `
-            <li class="log-item">
-              <div>
-                <strong>Study Session</strong>
-                <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(entry.time)}</div>
-              </div>
-              <span class="badge">+${formatHM(entry.seconds)}</span>
-            </li>
-          `).join("");
-        }
-
         dayDiv.innerHTML = `
           <div class="day-header">
-            <span class="day-date">${escapeHtml(dateKey)}${titleSuffix}</span>
-            <span class="badge">${hoursText}</span>
+            <span class="day-date">${escapeHtml(dateKey)}${dateKey === currentDateKey ? " (Today)" : ""}</span>
+            <span class="badge">${(rec.totalSeconds / 3600).toFixed(1)}h (${formatHM(rec.totalSeconds)})</span>
           </div>
-          <ul class="log-list">${logsHtml}</ul>
         `;
 
+        const ul = document.createElement("ul");
+        ul.className = "log-list";
+
+        if (!rec.logs || rec.logs.length === 0) {
+          ul.innerHTML = `<li class="empty-msg" style="padding:8px 0;">0h 0m recorded</li>`;
+        } else {
+          rec.logs.forEach((entry, idx) => {
+            const li = document.createElement("li");
+            li.className = "log-item";
+
+            const isEditing = editingLog && editingLog.dateKey === dateKey && editingLog.index === idx;
+            if (isEditing) {
+              const curH = Math.floor((Number(entry.seconds) || 0) / 3600);
+              const curM = Math.floor(((Number(entry.seconds) || 0) % 3600) / 60);
+              li.innerHTML = `
+                <div class="log-edit-row">
+                  <input type="number" min="0" max="24" value="${curH}" data-edit="h" aria-label="Hours" />
+                  <input type="number" min="0" max="59" value="${curM}" data-edit="m" aria-label="Minutes" />
+                  <input type="text" value="${escapeHtml(entry.time || "")}" data-edit="note" placeholder="Subject / Note" />
+                  <button class="btn btn-primary btn-sm" data-edit="save" type="button">Save</button>
+                  <button class="btn btn-sm" data-edit="cancel" type="button">Cancel</button>
+                </div>
+              `;
+
+              li.querySelector('[data-edit="save"]').addEventListener("click", () => {
+                const newH = Math.max(0, Math.floor(Number(li.querySelector('[data-edit="h"]').value) || 0));
+                const newM = Math.max(0, Math.floor(Number(li.querySelector('[data-edit="m"]').value) || 0));
+                const newSec = newH * 3600 + newM * 60;
+                if (newSec < 60) {
+                  showToast("Duration must be at least 1 minute.", "error");
+                  return;
+                }
+                const newNote = li.querySelector('[data-edit="note"]').value.trim() || "Study Session";
+                rec.logs[idx] = { seconds: newSec, time: newNote };
+                recalcDay(rec);
+                editingLog = null;
+                saveState(true);
+                showToast("Session log updated.", "success");
+              });
+
+              li.querySelector('[data-edit="cancel"]').addEventListener("click", () => {
+                editingLog = null;
+                renderDayHistory();
+              });
+            } else {
+              li.innerHTML = `
+                <div class="log-meta">
+                  <strong>Study Session</strong>
+                  <div class="log-note">${escapeHtml(entry.time || "Logged session")}</div>
+                </div>
+                <div class="log-right">
+                  <span class="badge">+${formatHM(entry.seconds)}</span>
+                  <button class="icon-btn" data-log="edit" type="button" title="Edit log">✎</button>
+                  <button class="icon-btn danger" data-log="delete" type="button" title="Delete log">✕</button>
+                </div>
+              `;
+
+              li.querySelector('[data-log="edit"]').addEventListener("click", () => {
+                editingLog = { dateKey, index: idx };
+                renderDayHistory();
+              });
+
+              li.querySelector('[data-log="delete"]').addEventListener("click", () => {
+                rec.logs.splice(idx, 1);
+                recalcDay(rec);
+                if (editingLog && editingLog.dateKey === dateKey) editingLog = null;
+                saveState(true);
+                showToast("Session log deleted.", "info");
+              });
+            }
+
+            ul.appendChild(li);
+          });
+        }
+
+        dayDiv.appendChild(ul);
         container.appendChild(dayDiv);
       });
     }
@@ -1165,39 +1793,288 @@
       renderStats();
       renderFilterButtons();
       renderTasks();
+      renderChart();
       renderDayHistory();
     }
 
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `study-log-${currentDateKey}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+    function importJsonPayload(data) {
+      if (!data || typeof data !== "object") {
+        throw new Error("Invalid JSON structure.");
+      }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[m]));
+      const nowKey = getLocalDateKey();
+      let importedDays = 0;
+      let importedTasks = 0;
+
+      if (data.days && typeof data.days === "object") {
+        Object.keys(data.days).forEach((dKey) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dKey)) return;
+          const incoming = data.days[dKey];
+          if (!incoming || typeof incoming !== "object") return;
+          const rec = ensureDay(state, dKey);
+          if (Array.isArray(incoming.logs)) {
+            incoming.logs.forEach((entry) => {
+              const sec = Math.max(0, Math.floor(Number(entry.seconds) || 0));
+              if (sec > 0) {
+                rec.logs.push({
+                  seconds: sec,
+                  time: typeof entry.time === "string" && entry.time.trim() ? entry.time.trim() : "Imported session"
+                });
+              }
+            });
+          } else if (Number(incoming.totalSeconds) > 0) {
+            rec.logs.push({
+              seconds: Math.floor(Number(incoming.totalSeconds)),
+              time: "Imported day total"
+            });
+          }
+          recalcDay(rec);
+          importedDays += 1;
+        });
+      }
+
+      if (Array.isArray(data.tasks)) {
+        data.tasks.forEach((t) => {
+          if (!t || typeof t.text !== "string" || !t.text.trim()) return;
+          const subj = normalizeSubject(t.subject);
+          const text = t.text.trim();
+          const exists = state.tasks.some((e) => e.subject === subj && e.text === text);
+          if (exists) return;
+          const tDate = typeof t.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.dateKey) ? t.dateKey : nowKey;
+          const isPrev = tDate < nowKey || Boolean(t.fromPreviousDay || t.previousDay);
+          if (isPrev && t.done) return;
+          state.tasks.push({
+            id: Date.now() + Math.random(),
+            subject: subj,
+            text,
+            done: Boolean(t.done),
+            priority: Boolean(t.priority),
+            dateKey: tDate,
+            fromPreviousDay: isPrev
+          });
+          importedTasks += 1;
+        });
+      }
+
+      saveState(true);
+      showToast(`Imported ${importedDays} day(s) and ${importedTasks} task(s).`, "success");
     }
 
-    ensureTickerRunning();
-    checkMidnightRollover();
-    saveState();
+    function initApp() {
+      // Timer Controls
+      document.getElementById("toggleBtn").addEventListener("click", () => {
+        checkMidnightRollover();
+        if (state.timer.running) {
+          state.timer.accumulatedMs = getElapsedMs();
+          state.timer.running = false;
+          state.timer.startedAt = null;
+        } else {
+          state.timer.running = true;
+          state.timer.startedAt = Date.now();
+          state.timer.sessionStartDate = currentDateKey;
+        }
+        saveState(true);
+      });
+
+      document.getElementById("saveSessionBtn").addEventListener("click", () => {
+        checkMidnightRollover();
+        const elapsedSec = Math.floor(getElapsedMs() / 1000);
+        state.timer = createEmptyTimer();
+        if (elapsedSec < 1) {
+          saveState(true);
+          return;
+        }
+        const rec = ensureDay(state, currentDateKey);
+        rec.logs.unshift({
+          seconds: elapsedSec,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+        recalcDay(rec);
+        saveState(true);
+        showToast(`Saved ${formatHM(elapsedSec)} session.`, "success");
+      });
+
+      document.getElementById("discardBtn").addEventListener("click", () => {
+        const hadTime = getElapsedMs() >= 1000 || state.timer.running;
+        state.timer = createEmptyTimer();
+        saveState(true);
+        if (hadTime) showToast("Current session discarded.", "info");
+      });
+
+      // Tab Switching
+      document.querySelectorAll(".studio-tab").forEach((tabBtn) => {
+        tabBtn.addEventListener("click", () => {
+          const target = tabBtn.dataset.tab;
+          document.querySelectorAll(".studio-tab").forEach((b) => {
+            const active = b === tabBtn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          document.querySelectorAll(".tab-panel").forEach((p) => {
+            p.classList.toggle("active", p.id === `tab-${target}`);
+          });
+        });
+      });
+
+      // Checklist Add
+      const taskInput = document.getElementById("taskInput");
+      const taskSubjectSelect = document.getElementById("taskSubjectSelect");
+      const priorityBtn = document.getElementById("newTaskPriorityBtn");
+
+      priorityBtn.addEventListener("click", () => {
+        newTaskPriority = !newTaskPriority;
+        priorityBtn.classList.toggle("active", newTaskPriority);
+        priorityBtn.textContent = newTaskPriority ? "★" : "☆";
+      });
+
+      function addNewTask() {
+        checkMidnightRollover();
+        const text = taskInput.value.trim();
+        if (!text) return;
+        state.tasks.push({
+          id: Date.now() + Math.random(),
+          subject: normalizeSubject(taskSubjectSelect.value),
+          text,
+          done: false,
+          priority: newTaskPriority,
+          dateKey: currentDateKey,
+          fromPreviousDay: false
+        });
+        taskInput.value = "";
+        newTaskPriority = false;
+        priorityBtn.classList.remove("active");
+        priorityBtn.textContent = "☆";
+        saveState(true);
+      }
+
+      document.getElementById("addTaskBtn").addEventListener("click", addNewTask);
+      taskInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addNewTask();
+      });
+
+      // Chart Range Toggle
+      const chart7Btn = document.getElementById("chart7Btn");
+      const chart30Btn = document.getElementById("chart30Btn");
+
+      chart7Btn.addEventListener("click", () => {
+        chartRange = 7;
+        chart7Btn.classList.add("active");
+        chart30Btn.classList.remove("active");
+        renderChart();
+      });
+
+      chart30Btn.addEventListener("click", () => {
+        chartRange = 30;
+        chart30Btn.classList.add("active");
+        chart7Btn.classList.remove("active");
+        renderChart();
+      });
+
+      // Manual Log Form
+      const toggleManualFormBtn = document.getElementById("toggleManualFormBtn");
+      const manualLogForm = document.getElementById("manualLogForm");
+      const manualDate = document.getElementById("manualDate");
+      const manualHours = document.getElementById("manualHours");
+      const manualMins = document.getElementById("manualMins");
+      const manualNote = document.getElementById("manualNote");
+
+      toggleManualFormBtn.addEventListener("click", () => {
+        const isOpen = manualLogForm.style.display !== "none";
+        manualLogForm.style.display = isOpen ? "none" : "grid";
+        toggleManualFormBtn.textContent = isOpen ? "+ Add Log" : "Close";
+        if (!isOpen && !manualDate.value) manualDate.value = currentDateKey;
+      });
+
+      manualLogForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const targetDate = manualDate.value || currentDateKey;
+        const hrs = Math.max(0, Math.floor(Number(manualHours.value) || 0));
+        const mins = Math.max(0, Math.floor(Number(manualMins.value) || 0));
+        const totalSec = hrs * 3600 + mins * 60;
+        if (totalSec < 60) {
+          showToast("Please enter at least 1 minute.", "error");
+          return;
+        }
+        const rec = ensureDay(state, targetDate);
+        rec.logs.unshift({
+          seconds: totalSec,
+          time: manualNote.value.trim() || "Manual log"
+        });
+        recalcDay(rec);
+        manualHours.value = "0";
+        manualMins.value = "30";
+        manualNote.value = "";
+        manualLogForm.style.display = "none";
+        toggleManualFormBtn.textContent = "+ Add Log";
+        saveState(true);
+        showToast(`Added ${formatHM(totalSec)} to ${targetDate}.`, "success");
+      });
+
+      // Export & Import JSON
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `focus-session-${currentDateKey}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported focus-session-${currentDateKey}.json`, "success");
+      });
+
+      const importFileInput = document.getElementById("importFileInput");
+      document.getElementById("importBtn").addEventListener("click", () => {
+        importFileInput.value = "";
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            importJsonPayload(parsed);
+          } catch (err) {
+            showToast("Invalid JSON file selected.", "error");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Visibility & Focus Sync
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          checkMidnightRollover();
+          updateStopwatchUI();
+        }
+      });
+
+      window.addEventListener("focus", () => {
+        checkMidnightRollover();
+        updateStopwatchUI();
+      });
+
+      // Start live ticker & initial render
+      checkMidnightRollover();
+      saveState(true);
+      if (!tickInterval) {
+        tickInterval = setInterval(() => {
+          checkMidnightRollover();
+          updateStopwatchUI();
+        }, 250);
+      }
+
+      // Guarded Service Worker Registration
+      if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
   </script>
-  <script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
-</script>
 </body>
 </html>
