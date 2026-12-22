@@ -932,22 +932,28 @@
 
     function getStatus(id) {
       const data = trackerState.chapters[id] || {};
-      if (data.tag === "skip") return { type: "skip", label: "Skipped", forgot: false, partial: false };
-      if (data.done) return { type: "done", label: "Done", forgot: false, partial: false };
-      const isPartial = Boolean(data.partial);
+      if (data.tag === "skip") return { type: "skip", label: "Skipped", done: false, forgot: false, partial: false };
+      const isDone = Boolean(data.done);
+      const isPartial = !isDone && Boolean(data.partial);
       const isForgot = Boolean(data.forgot);
       const pct = typeof data.partialPct === "number" ? data.partialPct : 50;
 
+      if (isDone && isForgot) {
+        return { type: "done", label: "Done • Forgot", done: true, forgot: true, partial: false };
+      }
+      if (isDone) {
+        return { type: "done", label: "Done", done: true, forgot: false, partial: false };
+      }
       if (isPartial && isForgot) {
-        return { type: "partial-forgot", label: `Partially Finished (${pct}%) • Forgot`, forgot: true, partial: true };
+        return { type: "partial-forgot", label: `Partially Finished (${pct}%) • Forgot`, done: false, forgot: true, partial: true };
       }
       if (isForgot) {
-        return { type: "forgot", label: "Forgot", forgot: true, partial: false };
+        return { type: "forgot", label: "Forgot", done: false, forgot: true, partial: false };
       }
       if (isPartial) {
-        return { type: "partial", label: `Partially Finished (${pct}%)`, forgot: false, partial: true };
+        return { type: "partial", label: `Partially Finished (${pct}%)`, done: false, forgot: false, partial: true };
       }
-      return { type: "incomplete", label: "Totally Incomplete", forgot: false, partial: false };
+      return { type: "incomplete", label: "Totally Incomplete", done: false, forgot: false, partial: false };
     }
 
     function syncForgotChapters(syllabus, forceReAdd = false) {
@@ -958,7 +964,7 @@
 
         list.forEach(chap => {
           const data = trackerState.chapters[chap.id] || {};
-          const isForgotActive = data.tag !== "skip" && !data.done && Boolean(data.forgot);
+          const isForgotActive = data.tag !== "skip" && Boolean(data.forgot);
 
           if (isForgotActive) {
             const alreadyAutoAdded = autoAddedForgotIds.has(chap.id);
@@ -1009,8 +1015,9 @@
       const q = getSubjectQueue(subjectObj.subject);
       let added = 0;
       list.forEach(chap => {
-        const st = getStatus(chap.id).type;
-        if (st !== "done" && st !== "skip" && !q.includes(chap.id)) {
+        const st = getStatus(chap.id);
+        const includeInRemaining = st.type !== "skip" && (!st.done || st.forgot);
+        if (includeInRemaining && !q.includes(chap.id)) {
           q.push(chap.id);
           added++;
         }
@@ -1074,7 +1081,7 @@
       saveSequencesBySubject();
 
       const secEnabled = isSecondaryRunningEnabled(subjectObj.subject);
-      const doneCount = queue.filter(id => getStatus(id).type === "done").length;
+      const doneCount = queue.filter(id => getStatus(id).done).length;
 
       const section = document.createElement("section");
       section.className = `subject-block${subjectObj.isBengali ? " bn-text" : ""}`;
@@ -1124,8 +1131,8 @@
       } else {
         const activeIndices = [];
         queue.forEach((id, i) => {
-          const t = getStatus(id).type;
-          if (t !== "done" && t !== "skip") {
+          const st = getStatus(id);
+          if (!st.done && st.type !== "skip") {
             activeIndices.push(i);
           }
         });
@@ -1147,7 +1154,7 @@
           const isRunning = idx === runningIdx;
           const isSecondaryRunning = idx === secondaryRunningIdx;
           const isUpNext = idx === upNextIdx;
-          const isDone = st.type === "done";
+          const isDone = st.done;
 
           const roleClasses = [
             isRunning ? "is-running" : "",
@@ -1173,7 +1180,7 @@
           if (st.forgot) {
             badges.push(`<span class="status-pill revision">Revision</span>`);
           }
-          if (st.type === "done") {
+          if (isDone) {
             badges.push(`<span class="status-pill done">Done</span>`);
           } else if (st.partial) {
             const pct = typeof trackerState.chapters[id]?.partialPct === "number"
@@ -1231,16 +1238,16 @@
         });
       }
 
-      // Right side: ONLY chapters other than completed ("done") & skipped ("skip")
+      // Right side: non-skipped chapters that are incomplete OR marked Forgot (even if Done)
       const pickerEl = section.querySelector(".picker-list");
       const queuedSet = new Set(queue);
       const remainingChapters = list.filter(chap => {
-        const stType = getStatus(chap.id).type;
-        return stType !== "done" && stType !== "skip";
+        const st = getStatus(chap.id);
+        return st.type !== "skip" && (!st.done || st.forgot);
       });
 
       if (remainingChapters.length === 0) {
-        pickerEl.innerHTML = `<li class="empty-state">All chapters in ${subjectObj.subject} are either completed or skipped.</li>`;
+        pickerEl.innerHTML = `<li class="empty-state">No remaining or forgotten chapters in ${subjectObj.subject}.</li>`;
       } else {
         remainingChapters.forEach(chap => {
           const inQueue = queuedSet.has(chap.id);
@@ -1302,7 +1309,7 @@
       Object.keys(sequencesBySubject).forEach(subName => {
         if (Array.isArray(sequencesBySubject[subName])) {
           sequencesBySubject[subName] = sequencesBySubject[subName].filter(
-            id => getStatus(id).type !== "done"
+            id => !getStatus(id).done
           );
         }
       });
