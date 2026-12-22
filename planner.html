@@ -418,7 +418,8 @@
       color: var(--partial-text);
     }
 
-    .status-pill.forgot {
+    .status-pill.forgot,
+    .status-pill.revision {
       background: var(--forgot-bg);
       border-color: var(--forgot-border);
       color: var(--forgot-text);
@@ -570,7 +571,7 @@
 
     <div class="filter-strip">
       <div class="tab-group" id="subjectFilterTabs"></div>
-      <span class="helper-note">1st active = Running • #2 Secondary Running toggle controls whether #2 is Secondary Running or Up Next</span>
+      <span class="helper-note">Forgot chapters auto-add to the sequence as <strong>Revision</strong></span>
     </div>
 
     <main class="subjects-stack" id="subjectsStack"></main>
@@ -800,11 +801,12 @@
     const TRACKER_KEY = "hsc_syllabus_tracker_raad_v5";
     const PLANNER_BY_SUBJECT_KEY = "hsc_study_sequence_by_subject_raad_v1";
     const SECONDARY_RUNNING_KEY = "hsc_secondary_running_enabled_raad_v1";
+    const AUTO_ADDED_FORGOT_KEY = "hsc_auto_added_forgot_raad_v1";
 
     let trackerState = loadTrackerState();
     let sequencesBySubject = loadSequencesBySubject();
-    // Map of subjectName -> boolean (whether #2 active chapter is Secondary Running)
     let secondaryRunningBySubject = loadSecondaryRunning();
+    let autoAddedForgotIds = loadAutoAddedForgot();
     let activeSubjectView = "ALL";
     let dragState = null;
 
@@ -858,8 +860,22 @@
       localStorage.setItem(SECONDARY_RUNNING_KEY, JSON.stringify(secondaryRunningBySubject));
     }
 
+    function loadAutoAddedForgot() {
+      try {
+        const raw = localStorage.getItem(AUTO_ADDED_FORGOT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return new Set(parsed);
+        }
+      } catch (e) {}
+      return new Set();
+    }
+
+    function saveAutoAddedForgot() {
+      localStorage.setItem(AUTO_ADDED_FORGOT_KEY, JSON.stringify([...autoAddedForgotIds]));
+    }
+
     function isSecondaryRunningEnabled(subjectName) {
-      // Default to true if not explicitly toggled off
       return secondaryRunningBySubject[subjectName] !== false;
     }
 
@@ -916,22 +932,55 @@
 
     function getStatus(id) {
       const data = trackerState.chapters[id] || {};
-      if (data.tag === "skip") return { type: "skip", label: "Skipped" };
-      if (data.done) return { type: "done", label: "Done" };
+      if (data.tag === "skip") return { type: "skip", label: "Skipped", forgot: false, partial: false };
+      if (data.done) return { type: "done", label: "Done", forgot: false, partial: false };
       const isPartial = Boolean(data.partial);
       const isForgot = Boolean(data.forgot);
       const pct = typeof data.partialPct === "number" ? data.partialPct : 50;
 
       if (isPartial && isForgot) {
-        return { type: "partial-forgot", label: `Partially Finished (${pct}%) • Forgot` };
-      }
-      if (isPartial) {
-        return { type: "partial", label: `Partially Finished (${pct}%)` };
+        return { type: "partial-forgot", label: `Partially Finished (${pct}%) • Forgot`, forgot: true, partial: true };
       }
       if (isForgot) {
-        return { type: "forgot", label: "Forgot" };
+        return { type: "forgot", label: "Forgot", forgot: true, partial: false };
       }
-      return { type: "incomplete", label: "Totally Incomplete" };
+      if (isPartial) {
+        return { type: "partial", label: `Partially Finished (${pct}%)`, forgot: false, partial: true };
+      }
+      return { type: "incomplete", label: "Totally Incomplete", forgot: false, partial: false };
+    }
+
+    function syncForgotChapters(syllabus, forceReAdd = false) {
+      let changed = false;
+      syllabus.forEach(sub => {
+        const { list } = getSubjectChapters(sub);
+        const queue = getSubjectQueue(sub.subject);
+
+        list.forEach(chap => {
+          const data = trackerState.chapters[chap.id] || {};
+          const isForgotActive = data.tag !== "skip" && !data.done && Boolean(data.forgot);
+
+          if (isForgotActive) {
+            const alreadyAutoAdded = autoAddedForgotIds.has(chap.id);
+            if ((forceReAdd || !alreadyAutoAdded) && !queue.includes(chap.id)) {
+              queue.push(chap.id);
+              changed = true;
+            }
+            if (!alreadyAutoAdded) {
+              autoAddedForgotIds.add(chap.id);
+              changed = true;
+            }
+          } else if (autoAddedForgotIds.has(chap.id)) {
+            autoAddedForgotIds.delete(chap.id);
+            changed = true;
+          }
+        });
+      });
+
+      if (changed) {
+        saveSequencesBySubject();
+        saveAutoAddedForgot();
+      }
     }
 
     function toggleChapterDone(id) {
@@ -1038,6 +1087,7 @@
             <button type="button" class="small-btn sec-run-toggle ${secEnabled ? "active-sec" : ""}" title="Toggle whether #2 active is Secondary Running">
               #2 Secondary Running: ${secEnabled ? "ON" : "OFF"}
             </button>
+            <button type="button" class="small-btn sync-forgot-btn" title="Re-add Forgot chapters to this sequence">+ Sync Forgot</button>
             <button type="button" class="small-btn add-remaining-btn">+ Add Remaining</button>
             <button type="button" class="small-btn danger clear-sub-btn">Clear List</button>
           </div>
@@ -1057,6 +1107,10 @@
       section.querySelector(".sec-run-toggle").addEventListener("click", () => {
         toggleSecondaryRunning(subjectObj.subject);
       });
+      section.querySelector(".sync-forgot-btn").addEventListener("click", () => {
+        syncForgotChapters([subjectObj], true);
+        render();
+      });
       section.querySelector(".add-remaining-btn").addEventListener("click", () => {
         addAllRemainingToSubjectQueue(subjectObj);
       });
@@ -1068,7 +1122,6 @@
       if (queue.length === 0) {
         queueEl.innerHTML = `<li class="empty-state">No chapters in ${subjectObj.subject}'s order yet. Click <strong>+ Add</strong> on the right to build this subject's sequence.</li>`;
       } else {
-        // Gather active (non-done, non-skipped) queue indices
         const activeIndices = [];
         queue.forEach((id, i) => {
           const t = getStatus(id).type;
@@ -1085,7 +1138,6 @@
           secondaryRunningIdx = activeIndices[1] ?? -1;
           upNextIdx = activeIndices[2] ?? -1;
         } else {
-          // If #2 Secondary Running is not selected, #2 active becomes Up Next
           upNextIdx = activeIndices[1] ?? -1;
         }
 
@@ -1117,9 +1169,20 @@
             roleBadge = `<span class="status-pill up-next">Up Next</span>`;
           }
 
-          const statusBadge = st.type !== "incomplete"
-            ? `<span class="status-pill ${st.type}">${st.label}</span>`
-            : "";
+          const badges = [];
+          if (st.forgot) {
+            badges.push(`<span class="status-pill revision">Revision</span>`);
+          }
+          if (st.type === "done") {
+            badges.push(`<span class="status-pill done">Done</span>`);
+          } else if (st.partial) {
+            const pct = typeof trackerState.chapters[id]?.partialPct === "number"
+              ? trackerState.chapters[id].partialPct
+              : 50;
+            badges.push(`<span class="status-pill partial">Partially Finished (${pct}%)</span>`);
+          } else if (!st.forgot && st.type === "incomplete") {
+            badges.push(`<span class="status-pill incomplete">Totally Incomplete</span>`);
+          }
 
           li.innerHTML = `
             <span class="order-num">${idx + 1}</span>
@@ -1128,7 +1191,7 @@
               <div class="queue-meta">
                 <span>${chap.paper}</span>
                 ${roleBadge}
-                ${statusBadge}
+                ${badges.join("")}
               </div>
             </div>
             <div class="queue-controls">
@@ -1213,7 +1276,10 @@
       trackerState = loadTrackerState();
       sequencesBySubject = loadSequencesBySubject();
       secondaryRunningBySubject = loadSecondaryRunning();
+      autoAddedForgotIds = loadAutoAddedForgot();
+
       const syllabus = getActiveSyllabus();
+      syncForgotChapters(syllabus, false);
       renderFilterTabs(syllabus);
 
       const stack = document.getElementById("subjectsStack");
