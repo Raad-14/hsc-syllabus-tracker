@@ -317,10 +317,6 @@
       box-shadow: inset 3px 0 0 var(--accent-strong);
     }
 
-    .queue-item.is-done {
-      opacity: 0.72;
-    }
-
     .order-num {
       min-width: 28px;
       height: 28px;
@@ -364,10 +360,6 @@
       font-weight: 600;
       color: var(--text);
       word-break: break-word;
-    }
-
-    .queue-item.is-done .queue-title {
-      color: var(--done);
     }
 
     .queue-meta {
@@ -459,7 +451,7 @@
       color: var(--text);
     }
 
-    .icon-btn.done-toggle.checked {
+    .icon-btn.done-toggle:hover {
       background: var(--done);
       color: #14261f;
       border-color: var(--done);
@@ -571,7 +563,7 @@
 
     <div class="filter-strip">
       <div class="tab-group" id="subjectFilterTabs"></div>
-      <span class="helper-note">Forgot chapters auto-add to the sequence as <strong>Revision</strong></span>
+      <span class="helper-note">Checking ✓ in Sequence clears Forgot in Tracker without changing Done</span>
     </div>
 
     <main class="subjects-stack" id="subjectsStack"></main>
@@ -989,15 +981,19 @@
       }
     }
 
-    function toggleChapterDone(id) {
-      if (!trackerState.chapters[id]) {
-        trackerState.chapters[id] = { done: false, partial: false, partialPct: 50, forgot: false, tag: "" };
-      }
+    function completeInSequence(subjectName, idx, id) {
+      const queue = getSubjectQueue(subjectName);
       const ch = trackerState.chapters[id];
-      if (ch.tag === "skip") ch.tag = "";
-      ch.done = !ch.done;
-      if (ch.done) ch.partial = false;
-      saveTrackerState();
+      if (ch && ch.forgot) {
+        ch.forgot = false;
+        saveTrackerState();
+      }
+      if (autoAddedForgotIds.has(id)) {
+        autoAddedForgotIds.delete(id);
+        saveAutoAddedForgot();
+      }
+      queue.splice(idx, 1);
+      saveSequencesBySubject();
       render();
     }
 
@@ -1081,7 +1077,7 @@
       saveSequencesBySubject();
 
       const secEnabled = isSecondaryRunningEnabled(subjectObj.subject);
-      const doneCount = queue.filter(id => getStatus(id).done).length;
+      const revisionCount = queue.filter(id => getStatus(id).forgot).length;
 
       const section = document.createElement("section");
       section.className = `subject-block${subjectObj.isBengali ? " bn-text" : ""}`;
@@ -1090,7 +1086,7 @@
         <div class="subject-block-header">
           <h2>${subjectObj.subject}</h2>
           <div class="subject-block-actions">
-            <span class="badge-count">${queue.length} ordered • ${doneCount} done</span>
+            <span class="badge-count">${queue.length} ordered • ${revisionCount} revision</span>
             <button type="button" class="small-btn sec-run-toggle ${secEnabled ? "active-sec" : ""}" title="Toggle whether #2 active is Secondary Running">
               #2 Secondary Running: ${secEnabled ? "ON" : "OFF"}
             </button>
@@ -1132,7 +1128,7 @@
         const activeIndices = [];
         queue.forEach((id, i) => {
           const st = getStatus(id);
-          if (!st.done && st.type !== "skip") {
+          if (st.type !== "skip") {
             activeIndices.push(i);
           }
         });
@@ -1154,13 +1150,11 @@
           const isRunning = idx === runningIdx;
           const isSecondaryRunning = idx === secondaryRunningIdx;
           const isUpNext = idx === upNextIdx;
-          const isDone = st.done;
 
           const roleClasses = [
             isRunning ? "is-running" : "",
             isSecondaryRunning ? "is-secondary-running" : "",
-            isUpNext ? "is-up-next" : "",
-            isDone ? "is-done" : ""
+            isUpNext ? "is-up-next" : ""
           ].filter(Boolean).join(" ");
 
           const li = document.createElement("li");
@@ -1179,15 +1173,14 @@
           const badges = [];
           if (st.forgot) {
             badges.push(`<span class="status-pill revision">Revision</span>`);
-          }
-          if (isDone) {
-            badges.push(`<span class="status-pill done">Done</span>`);
           } else if (st.partial) {
             const pct = typeof trackerState.chapters[id]?.partialPct === "number"
               ? trackerState.chapters[id].partialPct
               : 50;
             badges.push(`<span class="status-pill partial">Partially Finished (${pct}%)</span>`);
-          } else if (!st.forgot && st.type === "incomplete") {
+          } else if (st.type === "skip") {
+            badges.push(`<span class="status-pill skip">Skipped</span>`);
+          } else {
             badges.push(`<span class="status-pill incomplete">Totally Incomplete</span>`);
           }
 
@@ -1202,12 +1195,12 @@
               </div>
             </div>
             <div class="queue-controls">
-              <button type="button" class="icon-btn done-toggle ${isDone ? "checked" : ""}" title="${isDone ? "Mark Undone" : "Mark Done"}">✓</button>
+              <button type="button" class="icon-btn done-toggle" title="${st.forgot ? "Complete Revision & Clear Forgot in Tracker" : "Complete in Sequence"}">✓</button>
               <button type="button" class="icon-btn remove-btn" title="Remove">✕</button>
             </div>
           `;
 
-          li.querySelector(".done-toggle").addEventListener("click", () => toggleChapterDone(id));
+          li.querySelector(".done-toggle").addEventListener("click", () => completeInSequence(subjectObj.subject, idx, id));
           li.querySelector(".remove-btn").addEventListener("click", () => removeFromSubjectQueue(subjectObj.subject, idx));
 
           li.addEventListener("dragstart", () => {
@@ -1309,7 +1302,10 @@
       Object.keys(sequencesBySubject).forEach(subName => {
         if (Array.isArray(sequencesBySubject[subName])) {
           sequencesBySubject[subName] = sequencesBySubject[subName].filter(
-            id => !getStatus(id).done
+            id => {
+              const st = getStatus(id);
+              return !(st.done && !st.forgot);
+            }
           );
         }
       });
